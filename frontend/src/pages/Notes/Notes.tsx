@@ -226,6 +226,8 @@ export function Notes() {
         try {
             if (activeEditorNote) {
                 await updateNote.mutateAsync({ id: activeEditorNote.id, data });
+                setSelectedNotesPage(1);
+                setSelectedDatePage(1);
             } else {
                 await createNote.mutateAsync(data);
                 setSelectedNotesPage(1);
@@ -253,13 +255,18 @@ export function Notes() {
 
     async function handleDeleteNote() {
         if (!activeEditorNote || !window.confirm("Deseja excluir esta anotação?")) return;
+
+        const shouldMoveAgendaPageBack = view === "agenda"
+            && selectedDatePage > 1
+            && (dayQuery.data?.items.length ?? 0) === 1;
+        const shouldMoveNotesPageBack = view !== "agenda"
+            && selectedNotesPage > 1
+            && (notesQuery.data?.items.length ?? 0) === 1;
+
         try {
             await removeNote.mutateAsync(activeEditorNote.id);
-            if (view === "agenda" && selectedDatePage > 1 && (dayQuery.data?.items.length ?? 0) === 1) {
-                setSelectedDatePage(page => page - 1);
-            } else if (view !== "agenda" && selectedNotesPage > 1 && (notesQuery.data?.items.length ?? 0) === 1) {
-                setSelectedNotesPage(page => page - 1);
-            }
+            if (shouldMoveAgendaPageBack) setSelectedDatePage(page => page - 1);
+            else if (shouldMoveNotesPageBack) setSelectedNotesPage(page => page - 1);
             closeEditor();
         } catch {
             setFormError("Não foi possível excluir a anotação.");
