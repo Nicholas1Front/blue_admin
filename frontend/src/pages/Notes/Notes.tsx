@@ -144,7 +144,9 @@ export function Notes() {
         ? linkedNoteQuery.data.references.map(getExistingReferenceOption)
         : null;
     const activeNoteReferences = linkedReferences
-        ? linkedReferenceOverride?.noteId === linkedNoteId ? linkedReferenceOverride.references : linkedReferences
+        ? linkedReferenceOverride && linkedReferenceOverride.noteId === linkedNoteId
+            ? linkedReferenceOverride.references
+            : linkedReferences
         : selectedReferences;
     const editorIsOpen = editorOpen || Boolean(activeEditorNote);
 
@@ -191,7 +193,6 @@ export function Notes() {
         clearLinkedNoteId();
         setEditorNote(note);
         setSelectedReferences(note.references.map(getExistingReferenceOption));
-        setReferenceSelectionEdited(true);
         setReferencePickerOpen(false);
         setReferenceSearch("");
         setSubmittedReferenceSearch("");
