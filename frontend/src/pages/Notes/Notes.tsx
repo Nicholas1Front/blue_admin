@@ -366,6 +366,7 @@ export function Notes() {
                                     <div className="notes-card__meta">
                                         <span>{formatDate(note.happenedAt)}</span>
                                         {note.folder && <span><FontAwesomeIcon icon={faFolder} /> {note.folder.name}</span>}
+                                        {note.references.length > 0 && <span title={`${note.references.length} registro(s) relacionado(s)`}><FontAwesomeIcon icon={faLink} /> {note.references.length} vínculo(s)</span>}
                                     </div>
                                 </button>
                             ))}
