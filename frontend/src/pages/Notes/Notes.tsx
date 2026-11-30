@@ -69,6 +69,7 @@ export function Notes() {
     const [selectedDate, setSelectedDate] = useState(getLocalDateInputValue());
     const [selectedDatePage, setSelectedDatePage] = useState(1);
     const [newNoteDate, setNewNoteDate] = useState(getLocalDateInputValue());
+    const [newNoteFolderId, setNewNoteFolderId] = useState<string | null>(null);
     const [editorNote, setEditorNote] = useState<NoteRecord | null>(null);
     const [editorOpen, setEditorOpen] = useState(false);
     const [folderFormOpen, setFolderFormOpen] = useState(false);
@@ -101,6 +102,7 @@ export function Notes() {
     function openNewNote() {
         setEditorNote(null);
         setNewNoteDate(view === "agenda" ? selectedDate : getLocalDateInputValue());
+        setNewNoteFolderId(view === "folder" ? selectedFolderId : null);
         setFormError(null);
         setEditorOpen(true);
     }
@@ -265,7 +267,7 @@ export function Notes() {
                                 {!search && <button className="notes-primary-button" type="button" onClick={openNewNote}><FontAwesomeIcon icon={faPlus} /> Criar anotação</button>}
                             </div>
                         )}
-                        <div className="notes-list">
+                        <div className={view === "agenda" ? "notes-list notes-list--agenda" : "notes-list"}>
                             {notes.map(note => (
                                 <button key={note.id} className="notes-card" type="button" onClick={() => openNote(note)}>
                                     <div className="notes-card__top">
@@ -324,7 +326,7 @@ export function Notes() {
                                 </label>
                                 <label className="notes-field">
                                     <span>Pasta</span>
-                                    <select name="folderId" defaultValue={editorNote?.folderId ?? ""}>
+                                    <select name="folderId" defaultValue={editorNote?.folderId ?? newNoteFolderId ?? ""}>
                                         <option value="">Sem pasta</option>
                                         {folders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
                                     </select>
