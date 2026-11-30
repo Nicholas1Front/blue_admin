@@ -434,7 +434,25 @@ export function Notes() {
             </div>
 
             {editorIsOpen && (
-                <Modal isOpen={editorIsOpen} title={referencePickerStage === "types" ? "Referenciar registro" : referencePickerStage === "search" ? getReferenceTypeLabel(referenceType) : activeEditorNote ? "Editar anotação" : "Nova anotação"} onClose={closeEditor} size="wide">
+                <Modal isOpen={editorIsOpen} title={deleteConfirmationOpen ? "Excluir anotação" : referencePickerStage === "types" ? "Referenciar registro" : referencePickerStage === "search" ? getReferenceTypeLabel(referenceType) : activeEditorNote ? "Editar anotação" : "Nova anotação"} onClose={() => deleteConfirmationOpen ? setDeleteConfirmationOpen(false) : closeEditor()} size="wide">
+                    {deleteConfirmationOpen ? (
+            <div className="notes-delete-confirmation">
+                <div className="notes-delete-confirmation__warning">
+                    <FontAwesomeIcon icon={faTrashCan} />
+                    <div>
+                        <strong>Tem certeza que deseja excluir esta anotação?</strong>
+                        <p>“{activeEditorNote?.title}” será excluída permanentemente. Esta ação não pode ser desfeita.</p>
+                    </div>
+                </div>
+                {formError && <p className="notes-form-error" role="alert">{formError}</p>}
+                <div className="notes-delete-confirmation__actions">
+                    <button className="notes-secondary-button" type="button" onClick={() => setDeleteConfirmationOpen(false)} disabled={removeNote.isPending}>Cancelar</button>
+                    <button className="notes-danger-button" type="button" onClick={() => void handleDeleteNote()} disabled={removeNote.isPending}>
+                        <FontAwesomeIcon icon={faTrashCan} /> {removeNote.isPending ? "Excluindo…" : "Excluir anotação"}
+                    </button>
+                </div>
+            </div>
+                    ) : (
                     <form className="notes-editor" onSubmit={handleSaveNote}>
                             <div hidden={referencePickerStage !== "closed"}>
                             <label className="notes-field">
@@ -546,8 +564,11 @@ export function Notes() {
                             </footer>
                             </div>
                         </form>
+                    )}
                 </Modal>
             )}
+
+
 
             <Modal isOpen={deleteConfirmationOpen} title="Excluir anotação" onClose={() => setDeleteConfirmationOpen(false)}>
                 <div className="notes-delete-confirmation">
