@@ -17,6 +17,7 @@ import {
 import { useSearchParams } from "react-router-dom";
 
 import { AppHeader } from "../../components/AppHeader/AppHeader";
+import { Modal } from "../../components/Modal/Modal";
 import {
     useNotesHome,
     useNotesByFilters,
@@ -161,6 +162,9 @@ export function Notes() {
 
     function closeEditor() {
         setEditorOpen(false);
+        setEditorNote(null);
+        setSelectedReferences([]);
+        setDeleteConfirmationOpen(false);
         setLinkedReferenceOverride(null);
         setReferencePickerOpen(false);
         setReferenceSearch("");
@@ -255,7 +259,7 @@ export function Notes() {
     }
 
     async function handleDeleteNote() {
-        if (!activeEditorNote || !window.confirm("Deseja excluir esta anotação?")) return;
+        if (!activeEditorNote) return;
 
         const shouldMoveAgendaPageBack = view === "agenda"
             && selectedDatePage > 1
@@ -413,16 +417,8 @@ export function Notes() {
             </div>
 
             {editorIsOpen && (
-                <div className="notes-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeEditor(); }}>
-                    <section className="notes-editor" role="dialog" aria-modal="true" aria-labelledby="notes-editor-title">
-                        <header className="notes-editor__header">
-                            <div>
-                                <span className="notes-eyebrow">{activeEditorNote ? "Editar registro" : "Novo registro"}</span>
-                                <h2 id="notes-editor-title">{activeEditorNote ? "Editar anotação" : "Nova anotação"}</h2>
-                            </div>
-                            <button className="notes-editor__close" type="button" aria-label="Fechar editor" onClick={closeEditor}>×</button>
-                        </header>
-                        <form onSubmit={handleSaveNote}>
+                <Modal isOpen={editorIsOpen} title={activeEditorNote ? "Editar anotação" : "Nova anotação"} onClose={closeEditor} size="wide">
+                    <form className="notes-editor" onSubmit={handleSaveNote}>
                             <label className="notes-field">
                                 <span>Título</span>
                                 <input name="title" defaultValue={activeEditorNote?.title ?? ""} placeholder="Ex.: Peças para solicitar" maxLength={150} required autoFocus />
@@ -491,7 +487,27 @@ export function Notes() {
                                             <FontAwesomeIcon icon={faMagnifyingGlass} /> Buscar
                                         </button>
                                     </form>
-                                )}
+                </Modal>
+            )}
+
+            <Modal isOpen={deleteConfirmationOpen} title="Excluir anotação" onClose={() => setDeleteConfirmationOpen(false)}>
+                <div className="notes-delete-confirmation">
+                    <div className="notes-delete-confirmation__warning">
+                        <FontAwesomeIcon icon={faTrashCan} />
+                        <div>
+                            <strong>Tem certeza que deseja excluir esta anotação?</strong>
+                            <p>“{activeEditorNote?.title}” será excluída permanentemente. Esta ação não pode ser desfeita.</p>
+                        </div>
+                    </div>
+                    {formError && <p className="notes-form-error" role="alert">{formError}</p>}
+                    <div className="notes-delete-confirmation__actions">
+                        <button className="notes-secondary-button" type="button" onClick={() => setDeleteConfirmationOpen(false)} disabled={removeNote.isPending}>Cancelar</button>
+                        <button className="notes-danger-button" type="button" onClick={() => void handleDeleteNote()} disabled={removeNote.isPending}>
+                            <FontAwesomeIcon icon={faTrashCan} /> {removeNote.isPending ? "Excluindo…" : "Excluir anotação"}
+                        </button>
+                    </div>
+                </div>
+            </Modal>
 
                                 {referencePickerOpen && referenceSearchQuery.isPending && submittedReferenceSearch && (
                                     <p className="notes-reference-state">Pesquisando registros…</p>
@@ -570,7 +586,7 @@ export function Notes() {
 
                             {formError && <p className="notes-form-error" role="alert">{formError}</p>}
                             <footer className="notes-editor__footer">
-                                {activeEditorNote && <button className="notes-danger-button" type="button" onClick={handleDeleteNote} disabled={removeNote.isPending}><FontAwesomeIcon icon={faTrashCan} /> Excluir</button>}
+                                {activeEditorNote && <button className="notes-danger-button" type="button" onClick={() => setDeleteConfirmationOpen(true)} disabled={removeNote.isPending}><FontAwesomeIcon icon={faTrashCan} /> Excluir</button>}
                                 <span />
                                 <button className="notes-secondary-button" type="button" onClick={closeEditor}>Cancelar</button>
                                 <button className="notes-primary-button" type="submit" disabled={createNote.isPending || updateNote.isPending}>{createNote.isPending || updateNote.isPending ? "Salvando…" : "Salvar anotação"}</button>
