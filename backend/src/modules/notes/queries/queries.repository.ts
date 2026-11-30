@@ -13,18 +13,10 @@ const getCurrentBrazilDate = () => {
 }
 
 const getBrazilDayRange = (date: string) => {
-    const [year, month, day] = date.split('-').map(Number)
-    const nextDay = new Date(Date.UTC(year, month - 1, day + 1))
-    const nextDate = [
-        nextDay.getUTCFullYear(),
-        String(nextDay.getUTCMonth() + 1).padStart(2, '0'),
-        String(nextDay.getUTCDate()).padStart(2, '0')
-    ].join('-')
+    const start = new Date(`${date}T00:00:00.000-03:00`)
+    const end = new Date(start.getTime() + 24 * 60 * 60 * 1000)
 
-    return {
-        start: new Date(`${date}T00:00:00.000-03:00`),
-        end: new Date(`${nextDate}T00:00:00.000-03:00`)
-    }
+    return { start, end }
 }
 
 class NotesQueriesRepository {
