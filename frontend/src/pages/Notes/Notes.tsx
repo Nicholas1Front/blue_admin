@@ -64,6 +64,7 @@ export function Notes() {
 
     const [view, setView] = useState<NotesView>("all");
     const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
+    const [selectedNotesPage, setSelectedNotesPage] = useState(1);
     const [search, setSearch] = useState("");
     const [selectedDate, setSelectedDate] = useState(getLocalDateInputValue());
     const [selectedDatePage, setSelectedDatePage] = useState(1);
@@ -76,14 +77,14 @@ export function Notes() {
     const [formError, setFormError] = useState<string | null>(null);
 
     const filters = useMemo(() => ({
-        page: 1,
+        page: selectedNotesPage,
         limit: 50,
         search: search.trim() || undefined,
         isPinned: view === "pinned" ? true : undefined,
         withoutFolder: view === "unfiled" ? true : undefined,
         folderId: view === "folder" ? selectedFolderId ?? undefined : undefined,
         isArchived: false
-    }), [search, view, selectedFolderId]);
+    }), [search, view, selectedFolderId, selectedNotesPage]);
 
     const notesQuery = useNotesByFilters(filters, view !== "agenda");
     const dayQuery = useNotesByDay({
@@ -130,6 +131,8 @@ export function Notes() {
                 await updateNote.mutateAsync({ id: editorNote.id, data });
             } else {
                 await createNote.mutateAsync(data);
+                setSelectedNotesPage(1);
+                setSelectedDatePage(1);
             }
             setEditorOpen(false);
         } catch {
@@ -155,6 +158,11 @@ export function Notes() {
         if (!editorNote || !window.confirm("Deseja excluir esta anotação?")) return;
         try {
             await removeNote.mutateAsync(editorNote.id);
+            if (view === "agenda" && selectedDatePage > 1 && (dayQuery.data?.items.length ?? 0) === 1) {
+                setSelectedDatePage(page => page - 1);
+            } else if (view !== "agenda" && selectedNotesPage > 1 && (notesQuery.data?.items.length ?? 0) === 1) {
+                setSelectedNotesPage(page => page - 1);
+            }
             setEditorOpen(false);
         } catch {
             setFormError("Não foi possível excluir a anotação.");
@@ -180,17 +188,17 @@ export function Notes() {
 
                 <div className="notes-workspace">
                     <aside className="notes-sidebar" aria-label="Organizar anotações">
-                        <button className={view === "all" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("all"); setSelectedFolderId(null); }}>
+                        <button className={view === "all" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("all"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
                             <FontAwesomeIcon icon={faNoteSticky} /> Todas as anotações
                             <span>{homeQuery.data?.totalNotes ?? "—"}</span>
                         </button>
-                        <button className={view === "agenda" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("agenda"); setSelectedFolderId(null); }}>
+                        <button className={view === "agenda" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("agenda"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
                             <FontAwesomeIcon icon={faCalendarDays} /> Agenda
                         </button>
-                        <button className={view === "pinned" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("pinned"); setSelectedFolderId(null); }}>
+                        <button className={view === "pinned" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("pinned"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
                             <FontAwesomeIcon icon={faThumbtack} /> Fixadas
                         </button>
-                        <button className={view === "unfiled" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("unfiled"); setSelectedFolderId(null); }}>
+                        <button className={view === "unfiled" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("unfiled"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
                             <FontAwesomeIcon icon={faFolderOpen} /> Sem pasta
                             <span>{homeQuery.data?.notesWithoutFolder ?? "—"}</span>
                         </button>
@@ -210,7 +218,7 @@ export function Notes() {
                             )}
                             {folderError && <p className="notes-folder-error" role="alert">{folderError}</p>}
                             {folders.map(folder => (
-                                <button key={folder.id} className={view === "folder" && selectedFolderId === folder.id ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("folder"); setSelectedFolderId(folder.id); }}>
+                                <button key={folder.id} className={view === "folder" && selectedFolderId === folder.id ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("folder"); setSelectedFolderId(folder.id); setSelectedNotesPage(1); }}>
                                     <FontAwesomeIcon icon={faFolder} /> <span className="notes-nav-item__name">{folder.name}</span>
                                     <span>{folder._count.notes}</span>
                                 </button>
@@ -227,7 +235,7 @@ export function Notes() {
                             </div>
                             <label className="notes-search">
                                 <FontAwesomeIcon icon={faSearch} aria-hidden="true" />
-                                <input value={search} onChange={event => { setSearch(event.target.value); setSelectedDatePage(1); }} placeholder="Buscar anotações" aria-label="Buscar anotações" />
+                                <input value={search} onChange={event => { setSearch(event.target.value); setSelectedDatePage(1); setSelectedNotesPage(1); }} placeholder="Buscar anotações" aria-label="Buscar anotações" />
                             </label>
                         </div>
 
@@ -272,6 +280,13 @@ export function Notes() {
                                 </button>
                             ))}
                         </div>
+                        {view !== "agenda" && (notesQuery.data?.pagination.totalPages ?? 0) > 1 && (
+                            <nav className="notes-pagination" aria-label="Paginação das anotações">
+                                <button type="button" disabled={selectedNotesPage <= 1} onClick={() => setSelectedNotesPage(page => page - 1)}>Anterior</button>
+                                <span>Página {selectedNotesPage} de {notesQuery.data?.pagination.totalPages}</span>
+                                <button type="button" disabled={selectedNotesPage >= (notesQuery.data?.pagination.totalPages ?? 1)} onClick={() => setSelectedNotesPage(page => page + 1)}>Próxima</button>
+                            </nav>
+                        )}
                         {view === "agenda" && (dayQuery.data?.pagination.totalPages ?? 0) > 1 && (
                             <nav className="notes-pagination" aria-label="Paginação da agenda">
                                 <button type="button" disabled={selectedDatePage <= 1} onClick={() => setSelectedDatePage(page => page - 1)}>Anterior</button>
