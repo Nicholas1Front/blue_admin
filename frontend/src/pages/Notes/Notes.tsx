@@ -332,7 +332,7 @@ export function Notes() {
             </div>
 
             {editorIsOpen && (
-                <div className="notes-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setEditorOpen(false); }}>
+                <div className="notes-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeEditor(); }}>
                     <section className="notes-editor" role="dialog" aria-modal="true" aria-labelledby="notes-editor-title">
                         <header className="notes-editor__header">
                             <div>
