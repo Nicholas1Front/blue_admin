@@ -8,7 +8,10 @@ import {
     faPlus,
     faSearch,
     faThumbtack,
-    faTrashCan
+    faTrashCan,
+    faLink,
+    faMagnifyingGlass,
+    faXmark
 } from "@fortawesome/free-solid-svg-icons";
 
 import { useSearchParams } from "react-router-dom";
@@ -19,10 +22,11 @@ import {
     useNotesByFilters,
     useNotesByDay,
     useNoteById,
+    useNoteReferenceSearch,
     useNotesMutations,
     useFolderMutations
 } from "../../modules/notes/notes.hooks";
-import type { NoteRecord } from "../../modules/notes/notes.types";
+import type { NoteRecord, NoteReferenceOption, NoteReferenceSearchEntityType } from "../../modules/notes/notes.types";
 import "./Notes.css";
 
 type NotesView = "all" | "agenda" | "pinned" | "unfiled" | "folder";
@@ -60,10 +64,33 @@ function getPreview(content: string) {
     return content.replace(/\s+/g, " ").trim();
 }
 
+function getReferenceTypeLabel(entityType: NoteReferenceSearchEntityType) {
+    const labels: Record<NoteReferenceSearchEntityType, string> = {
+        service: "Ordem de serviço",
+        financial_transaction: "Lançamento financeiro",
+        budget: "Orçamento",
+        vehicle: "Veículo",
+        client: "Cliente",
+        equipament: "Equipamento"
+    };
+    return labels[entityType];
+}
+
+function getExistingReferenceOption(reference: NoteRecord["references"][number]): NoteReferenceOption {
+    const entityType = reference.entityType === "user" ? "client" : reference.entityType;
+    return {
+        entityType,
+        entityId: reference.entityId,
+        title: `${getReferenceTypeLabel(entityType)} · ${reference.entityId.slice(0, 8)}`,
+        subtitle: "Referência vinculada"
+    };
+}
+
 export function Notes() {
     const [searchParams, setSearchParams] = useSearchParams();
     const linkedNoteId = searchParams.get("noteId") ?? undefined;
     const linkedNoteQuery = useNoteById(linkedNoteId);
+    const referenceSearchQuery = useNoteReferenceSearch(referenceType, submittedReferenceSearch, referencePickerOpen);
     const homeQuery = useNotesHome();
     const { create: createNote, update: updateNote, remove: removeNote } = useNotesMutations();
     const { create: createFolder } = useFolderMutations();
@@ -76,6 +103,11 @@ export function Notes() {
     const [selectedDatePage, setSelectedDatePage] = useState(1);
     const [newNoteDate, setNewNoteDate] = useState(getLocalDateInputValue());
     const [newNoteFolderId, setNewNoteFolderId] = useState<string | null>(null);
+    const [selectedReferences, setSelectedReferences] = useState<NoteReferenceOption[]>([]);
+    const [referencePickerOpen, setReferencePickerOpen] = useState(false);
+    const [referenceType, setReferenceType] = useState<NoteReferenceSearchEntityType>("service");
+    const [referenceSearch, setReferenceSearch] = useState("");
+    const [submittedReferenceSearch, setSubmittedReferenceSearch] = useState("");
     const [editorNote, setEditorNote] = useState<NoteRecord | null>(null);
     const [editorOpen, setEditorOpen] = useState(false);
     const [folderFormOpen, setFolderFormOpen] = useState(false);
@@ -105,6 +137,10 @@ export function Notes() {
     const notes = sourceNotes;
     const folders = homeQuery.data?.folders ?? [];
     const activeEditorNote = linkedNoteId ? linkedNoteQuery.data ?? null : editorNote;
+    const linkedReferences = linkedNoteId && linkedNoteQuery.data
+        ? linkedNoteQuery.data.references.map(getExistingReferenceOption)
+        : null;
+    const activeNoteReferences = linkedReferences ?? selectedReferences;
     const editorIsOpen = editorOpen || Boolean(activeEditorNote);
 
     function clearLinkedNoteId() {
@@ -126,6 +162,10 @@ export function Notes() {
         setEditorNote(null);
         setNewNoteDate(view === "agenda" ? selectedDate : getLocalDateInputValue());
         setNewNoteFolderId(view === "folder" ? selectedFolderId : null);
+        setSelectedReferences([]);
+        setReferencePickerOpen(false);
+        setReferenceSearch("");
+        setSubmittedReferenceSearch("");
         setFormError(null);
         setEditorOpen(true);
     }
@@ -133,6 +173,10 @@ export function Notes() {
     function openNote(note: NoteRecord) {
         clearLinkedNoteId();
         setEditorNote(note);
+        setSelectedReferences(note.references.map(getExistingReferenceOption));
+        setReferencePickerOpen(false);
+        setReferenceSearch("");
+        setSubmittedReferenceSearch("");
         setFormError(null);
         setEditorOpen(true);
     }
@@ -145,13 +189,22 @@ export function Notes() {
         const happenedAt = String(form.get("happenedAt") ?? "");
         const folderId = String(form.get("folderId") ?? "") || null;
         const isPinned = form.get("isPinned") === "on";
+        const notifyUsers = form.get("notifyUsers") === "on";
 
         if (!title || !content) {
             setFormError("Informe o título e o conteúdo da anotação.");
             return;
         }
 
-        const data = { title, content, happenedAt: happenedAt || undefined, folderId, isPinned };
+        const data = {
+            title,
+            content,
+            happenedAt: happenedAt || undefined,
+            folderId,
+            isPinned,
+            notifyUsers,
+            references: activeNoteReferences.map(({ entityType, entityId }) => ({ entityType, entityId }))
+        };
         try {
             if (activeEditorNote) {
                 await updateNote.mutateAsync({ id: activeEditorNote.id, data });
@@ -367,6 +420,124 @@ export function Notes() {
                                 <input type="checkbox" name="isPinned" defaultChecked={activeEditorNote?.isPinned ?? false} />
                                 <span><FontAwesomeIcon icon={faThumbtack} /> Fixar esta anotação</span>
                             </label>
+
+                            <section className="notes-reference-section" aria-labelledby="notes-reference-title">
+                                <div className="notes-reference-heading">
+                                    <div>
+                                        <h3 id="notes-reference-title"><FontAwesomeIcon icon={faLink} /> Relacionar com</h3>
+                                        <p>Vincule esta anotação a registros do sistema.</p>
+                                    </div>
+                                    <button className="notes-secondary-button" type="button" onClick={() => setReferencePickerOpen(value => !value)}>
+                                        {referencePickerOpen ? "Fechar busca" : "Adicionar vínculo"}
+                                    </button>
+                                </div>
+
+                                {referencePickerOpen && (
+                                    <form className="notes-reference-search" onSubmit={event => {
+                                        event.preventDefault();
+                                        setSubmittedReferenceSearch(referenceSearch.trim());
+                                    }}>
+                                        <select
+                                            aria-label="Tipo de registro"
+                                            value={referenceType}
+                                            onChange={event => {
+                                                setReferenceType(event.target.value as NoteReferenceSearchEntityType);
+                                                setReferenceSearch("");
+                                                setSubmittedReferenceSearch("");
+                                            }}
+                                        >
+                                            <option value="service">Ordem de serviço</option>
+                                            <option value="financial_transaction">Lançamento financeiro</option>
+                                            <option value="budget">Orçamento</option>
+                                            <option value="client">Cliente</option>
+                                            <option value="equipament">Equipamento</option>
+                                            <option value="vehicle">Veículo</option>
+                                        </select>
+                                        <input
+                                            aria-label="Pesquisar registro para vincular"
+                                            placeholder="Digite ao menos 2 caracteres"
+                                            value={referenceSearch}
+                                            onChange={event => setReferenceSearch(event.target.value)}
+                                        />
+                                        <button className="notes-primary-button" type="submit" disabled={referenceSearch.trim().length < 2}>
+                                            <FontAwesomeIcon icon={faMagnifyingGlass} /> Buscar
+                                        </button>
+                                    </form>
+                                )}
+
+                                {referencePickerOpen && referenceSearchQuery.isPending && submittedReferenceSearch && (
+                                    <p className="notes-reference-state">Pesquisando registros…</p>
+                                )}
+                                {referencePickerOpen && referenceSearchQuery.isError && (
+                                    <p className="notes-reference-state notes-reference-state--error" role="alert">
+                                        Não foi possível pesquisar. Tente novamente.
+                                        <button type="button" onClick={() => void referenceSearchQuery.refetch()}>Tentar novamente</button>
+                                    </p>
+                                )}
+                                {referencePickerOpen && !referenceSearchQuery.isPending && !referenceSearchQuery.isError && submittedReferenceSearch && (referenceSearchQuery.data?.length ?? 0) === 0 && (
+                                    <p className="notes-reference-state">Nenhum registro encontrado.</p>
+                                )}
+                                {referencePickerOpen && (referenceSearchQuery.data?.length ?? 0) > 0 && (
+                                    <div className="notes-reference-results">
+                                        {referenceSearchQuery.data?.map(option => {
+                                            const isSelected = activeNoteReferences.some(reference =>
+                                                reference.entityType === option.entityType && reference.entityId === option.entityId
+                                            );
+                                            return (
+                                                <button
+                                                    key={`${option.entityType}:${option.entityId}`}
+                                                    type="button"
+                                                    className="notes-reference-result"
+                                                    disabled={isSelected}
+                                                    onClick={() => setSelectedReferences(current => {
+                                                        if (current.some(reference => reference.entityType === option.entityType && reference.entityId === option.entityId)) return current;
+                                                        return [...current, option];
+                                                    })}
+                                                >
+                                                    <span>
+                                                        <strong>{option.title}</strong>
+                                                        <small>{option.subtitle}</small>
+                                                    </span>
+                                                    <span>{isSelected ? "Vinculado" : "Adicionar"}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+
+                                {activeNoteReferences.length > 0 ? (
+                                    <div className="notes-reference-selected">
+                                        {activeNoteReferences.map(reference => (
+                                            <span className="notes-reference-chip" key={`${reference.entityType}:${reference.entityId}`}>
+                                                <span>
+                                                    <strong>{reference.title}</strong>
+                                                    <small>{getReferenceTypeLabel(reference.entityType)}</small>
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    aria-label={`Remover vínculo ${reference.title}`}
+                                                    onClick={() => setSelectedReferences(current => current.filter(item =>
+                                                        item.entityType !== reference.entityType || item.entityId !== reference.entityId
+                                                    ))}
+                                                >
+                                                    <FontAwesomeIcon icon={faXmark} />
+                                                </button>
+                                            </span>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="notes-reference-empty">Nenhum registro relacionado.</p>
+                                )}
+                            </section>
+
+                            <label className="notes-checkbox notes-notification-checkbox">
+                                <input type="checkbox" name="notifyUsers" defaultChecked={activeEditorNote?.notification != null} />
+                                <span>
+                                    <strong>Notificar a equipe sobre esta anotação</strong>
+                                    <small>A notificação fica disponível no sino por 7 dias. Não é um lembrete agendado.</small>
+                                </span>
+                            </label>
+
                             {formError && <p className="notes-form-error" role="alert">{formError}</p>}
                             <footer className="notes-editor__footer">
                                 {activeEditorNote && <button className="notes-danger-button" type="button" onClick={handleDeleteNote} disabled={removeNote.isPending}><FontAwesomeIcon icon={faTrashCan} /> Excluir</button>}
