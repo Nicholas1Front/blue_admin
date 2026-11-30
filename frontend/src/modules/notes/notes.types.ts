@@ -51,7 +51,6 @@ export interface NoteNotification {
     message: string;
     expiresAt: string;
     createdAt: string;
-    updatedAt: string;
 }
 
 export interface CreateNoteRequest {
