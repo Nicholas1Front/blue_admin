@@ -22,7 +22,7 @@ import "./Notes.css";
 
 type NotesView = "all" | "pinned" | "unfiled" | "folder";
 
-function formatDate(value: string) {
+function getLocalDateInputValue() {\n    const now = new Date();\n    const year = now.getFullYear();\n    const month = String(now.getMonth() + 1).padStart(2, "0");\n    const day = String(now.getDate()).padStart(2, "0");\n    return `${year}-${month}-${day}`;\n}\n\nfunction formatDate(value: string) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "";
     return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
@@ -156,7 +156,7 @@ export function Notes() {
                         <div className="notes-sidebar__section">
                             <div className="notes-sidebar__section-heading">
                                 <span>Pastas</span>
-                                <button type="button" aria-label="Criar pasta" title="Criar pasta" onClick={() => { setFolderFormOpen(value => !value); setFormError(null); }}>
+                                <button type="button" aria-label="Criar pasta" title="Criar pasta" onClick={() => { setFolderFormOpen(value => !value); setFolderError(null); }}>
                                     <FontAwesomeIcon icon={faPlus} />
                                 </button>
                             </div>
@@ -235,7 +235,7 @@ export function Notes() {
                         <form onSubmit={handleSaveNote}>
                             <label className="notes-field">
                                 <span>Título</span>
-                                <input name="title" defaultValue={editorNote?.title ?? ""} placeholder="Ex.: Peças para solicitar" maxLength={160} required autoFocus />
+                                <input name="title" defaultValue={editorNote?.title ?? ""} placeholder="Ex.: Peças para solicitar" maxLength={150} required autoFocus />
                             </label>
                             <label className="notes-field">
                                 <span>Anotação</span>
@@ -244,7 +244,7 @@ export function Notes() {
                             <div className="notes-editor__fields">
                                 <label className="notes-field">
                                     <span>Data do registro</span>
-                                    <input name="happenedAt" type="date" defaultValue={editorNote?.happenedAt.slice(0, 10) ?? new Date().toISOString().slice(0, 10)} />
+                                    <input name="happenedAt" type="date" defaultValue={editorNote?.happenedAt.slice(0, 10) ?? getLocalDateInputValue()} />
                                 </label>
                                 <label className="notes-field">
                                     <span>Pasta</span>
