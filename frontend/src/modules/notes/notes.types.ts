@@ -10,7 +10,7 @@ export type NoteReferenceEntityType =
 export type NoteReferenceSearchEntityType = Exclude<NoteReferenceEntityType, "user">;
 
 export interface NoteReferenceOption {
-    entityType: NoteReferenceSearchEntityType;
+    entityType: NoteReferenceEntityType;
     entityId: string;
     title: string;
     subtitle: string;
