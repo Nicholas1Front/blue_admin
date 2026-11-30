@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
     faFolder,
@@ -104,21 +104,25 @@ export function Notes() {
     const sourceNotes = view === "agenda" ? dayQuery.data?.items ?? [] : notesQuery.data?.items ?? [];
     const notes = sourceNotes;
     const folders = homeQuery.data?.folders ?? [];
+    const activeEditorNote = linkedNoteId ? linkedNoteQuery.data ?? null : editorNote;
+    const editorIsOpen = editorOpen || Boolean(activeEditorNote);
 
-    useEffect(() => {
-        if (!linkedNoteId || !linkedNoteQuery.data) return;
-
-        setEditorNote(linkedNoteQuery.data);
-        setFormError(null);
-        setEditorOpen(true);
+    function clearLinkedNoteId() {
+        if (!linkedNoteId) return;
         setSearchParams(current => {
             const next = new URLSearchParams(current);
             next.delete("noteId");
             return next;
         }, { replace: true });
-    }, [linkedNoteId, linkedNoteQuery.data, setSearchParams]);
+    }
+
+    function closeEditor() {
+        setEditorOpen(false);
+        clearLinkedNoteId();
+    }
 
     function openNewNote() {
+        clearLinkedNoteId();
         setEditorNote(null);
         setNewNoteDate(view === "agenda" ? selectedDate : getLocalDateInputValue());
         setNewNoteFolderId(view === "folder" ? selectedFolderId : null);
@@ -127,6 +131,7 @@ export function Notes() {
     }
 
     function openNote(note: NoteRecord) {
+        clearLinkedNoteId();
         setEditorNote(note);
         setFormError(null);
         setEditorOpen(true);
@@ -148,14 +153,14 @@ export function Notes() {
 
         const data = { title, content, happenedAt: happenedAt || undefined, folderId, isPinned };
         try {
-            if (editorNote) {
-                await updateNote.mutateAsync({ id: editorNote.id, data });
+            if (activeEditorNote) {
+                await updateNote.mutateAsync({ id: activeEditorNote.id, data });
             } else {
                 await createNote.mutateAsync(data);
                 setSelectedNotesPage(1);
                 setSelectedDatePage(1);
             }
-            setEditorOpen(false);
+            closeEditor();
         } catch {
             setFormError("Não foi possível salvar. Confira os dados e tente novamente.");
         }
@@ -176,15 +181,15 @@ export function Notes() {
     }
 
     async function handleDeleteNote() {
-        if (!editorNote || !window.confirm("Deseja excluir esta anotação?")) return;
+        if (!activeEditorNote || !window.confirm("Deseja excluir esta anotação?")) return;
         try {
-            await removeNote.mutateAsync(editorNote.id);
+            await removeNote.mutateAsync(activeEditorNote.id);
             if (view === "agenda" && selectedDatePage > 1 && (dayQuery.data?.items.length ?? 0) === 1) {
                 setSelectedDatePage(page => page - 1);
             } else if (view !== "agenda" && selectedNotesPage > 1 && (notesQuery.data?.items.length ?? 0) === 1) {
                 setSelectedNotesPage(page => page - 1);
             }
-            setEditorOpen(false);
+            closeEditor();
         } catch {
             setFormError("Não foi possível excluir a anotação.");
         }
@@ -196,6 +201,13 @@ export function Notes() {
             <AppHeader />
 
             <div className="notes-content">
+                {linkedNoteId && linkedNoteQuery.isPending && <p className="notes-linked-note-state">Abrindo anotação…</p>}
+                {linkedNoteId && linkedNoteQuery.isError && (
+                    <p className="notes-linked-note-state notes-linked-note-state--error" role="alert">
+                        Não foi possível abrir esta anotação. Ela pode ter sido excluída.
+                        <button type="button" onClick={clearLinkedNoteId}>Voltar às anotações</button>
+                    </p>
+                )}
                 <header className="notes-heading">
                     <div>
                         <span className="notes-eyebrow">Organização pessoal</span>
@@ -319,47 +331,47 @@ export function Notes() {
                 </div>
             </div>
 
-            {editorOpen && (
+            {editorIsOpen && (
                 <div className="notes-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setEditorOpen(false); }}>
                     <section className="notes-editor" role="dialog" aria-modal="true" aria-labelledby="notes-editor-title">
                         <header className="notes-editor__header">
                             <div>
-                                <span className="notes-eyebrow">{editorNote ? "Editar registro" : "Novo registro"}</span>
-                                <h2 id="notes-editor-title">{editorNote ? "Editar anotação" : "Nova anotação"}</h2>
+                                <span className="notes-eyebrow">{activeEditorNote ? "Editar registro" : "Novo registro"}</span>
+                                <h2 id="notes-editor-title">{activeEditorNote ? "Editar anotação" : "Nova anotação"}</h2>
                             </div>
-                            <button className="notes-editor__close" type="button" aria-label="Fechar editor" onClick={() => setEditorOpen(false)}>×</button>
+                            <button className="notes-editor__close" type="button" aria-label="Fechar editor" onClick={closeEditor}>×</button>
                         </header>
                         <form onSubmit={handleSaveNote}>
                             <label className="notes-field">
                                 <span>Título</span>
-                                <input name="title" defaultValue={editorNote?.title ?? ""} placeholder="Ex.: Peças para solicitar" maxLength={150} required autoFocus />
+                                <input name="title" defaultValue={activeEditorNote?.title ?? ""} placeholder="Ex.: Peças para solicitar" maxLength={150} required autoFocus />
                             </label>
                             <label className="notes-field">
                                 <span>Anotação</span>
-                                <textarea name="content" defaultValue={editorNote?.content ?? ""} placeholder="Escreva aqui os detalhes…" rows={9} required />
+                                <textarea name="content" defaultValue={activeEditorNote?.content ?? ""} placeholder="Escreva aqui os detalhes…" rows={9} required />
                             </label>
                             <div className="notes-editor__fields">
                                 <label className="notes-field">
                                     <span>Data do registro</span>
-                                    <input name="happenedAt" type="date" defaultValue={editorNote?.happenedAt.slice(0, 10) ?? newNoteDate} />
+                                    <input name="happenedAt" type="date" defaultValue={activeEditorNote?.happenedAt.slice(0, 10) ?? newNoteDate} />
                                 </label>
                                 <label className="notes-field">
                                     <span>Pasta</span>
-                                    <select name="folderId" defaultValue={editorNote?.folderId ?? newNoteFolderId ?? ""}>
+                                    <select name="folderId" defaultValue={activeEditorNote?.folderId ?? newNoteFolderId ?? ""}>
                                         <option value="">Sem pasta</option>
                                         {folders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
                                     </select>
                                 </label>
                             </div>
                             <label className="notes-checkbox">
-                                <input type="checkbox" name="isPinned" defaultChecked={editorNote?.isPinned ?? false} />
+                                <input type="checkbox" name="isPinned" defaultChecked={activeEditorNote?.isPinned ?? false} />
                                 <span><FontAwesomeIcon icon={faThumbtack} /> Fixar esta anotação</span>
                             </label>
                             {formError && <p className="notes-form-error" role="alert">{formError}</p>}
                             <footer className="notes-editor__footer">
-                                {editorNote && <button className="notes-danger-button" type="button" onClick={handleDeleteNote} disabled={removeNote.isPending}><FontAwesomeIcon icon={faTrashCan} /> Excluir</button>}
+                                {activeEditorNote && <button className="notes-danger-button" type="button" onClick={handleDeleteNote} disabled={removeNote.isPending}><FontAwesomeIcon icon={faTrashCan} /> Excluir</button>}
                                 <span />
-                                <button className="notes-secondary-button" type="button" onClick={() => setEditorOpen(false)}>Cancelar</button>
+                                <button className="notes-secondary-button" type="button" onClick={closeEditor}>Cancelar</button>
                                 <button className="notes-primary-button" type="submit" disabled={createNote.isPending || updateNote.isPending}>{createNote.isPending || updateNote.isPending ? "Salvando…" : "Salvar anotação"}</button>
                             </footer>
                         </form>
