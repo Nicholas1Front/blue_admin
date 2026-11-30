@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
     faFolder,
@@ -11,11 +11,14 @@ import {
     faTrashCan
 } from "@fortawesome/free-solid-svg-icons";
 
+import { useSearchParams } from "react-router-dom";
+
 import { AppHeader } from "../../components/AppHeader/AppHeader";
 import {
     useNotesHome,
     useNotesByFilters,
     useNotesByDay,
+    useNoteById,
     useNotesMutations,
     useFolderMutations
 } from "../../modules/notes/notes.hooks";
@@ -58,6 +61,9 @@ function getPreview(content: string) {
 }
 
 export function Notes() {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const linkedNoteId = searchParams.get("noteId") ?? undefined;
+    const linkedNoteQuery = useNoteById(linkedNoteId);
     const homeQuery = useNotesHome();
     const { create: createNote, update: updateNote, remove: removeNote } = useNotesMutations();
     const { create: createFolder } = useFolderMutations();
@@ -98,6 +104,19 @@ export function Notes() {
     const sourceNotes = view === "agenda" ? dayQuery.data?.items ?? [] : notesQuery.data?.items ?? [];
     const notes = sourceNotes;
     const folders = homeQuery.data?.folders ?? [];
+
+    useEffect(() => {
+        if (!linkedNoteId || !linkedNoteQuery.data) return;
+
+        setEditorNote(linkedNoteQuery.data);
+        setFormError(null);
+        setEditorOpen(true);
+        setSearchParams(current => {
+            const next = new URLSearchParams(current);
+            next.delete("noteId");
+            return next;
+        }, { replace: true });
+    }, [linkedNoteId, linkedNoteQuery.data, setSearchParams]);
 
     function openNewNote() {
         setEditorNote(null);
