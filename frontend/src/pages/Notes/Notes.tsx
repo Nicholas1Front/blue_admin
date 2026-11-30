@@ -15,13 +15,14 @@ import { AppHeader } from "../../components/AppHeader/AppHeader";
 import {
     useNotesHome,
     useNotesByFilters,
+    useNotesByDay,
     useNotesMutations,
     useFolderMutations
 } from "../../modules/notes/notes.hooks";
 import type { NoteRecord } from "../../modules/notes/notes.types";
 import "./Notes.css";
 
-type NotesView = "all" | "pinned" | "unfiled" | "folder";
+type NotesView = "all" | "agenda" | "pinned" | "unfiled" | "folder";
 
 function getLocalDateInputValue() {
     const now = new Date();
