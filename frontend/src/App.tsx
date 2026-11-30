@@ -25,6 +25,7 @@ import { BudgetPrices } from "./pages/BudgetPrices/BudgetPrices";
 import { BudgetMetrics } from "./pages/BudgetMetrics/BudgetMetrics";
 import { Vehicles } from "./pages/Vehicles/Vehicles";
 import { VehicleDetails } from "./pages/VehicleDetails/VehicleDetails";
+import { Notes } from "./pages/Notes/Notes";
 
 function App() {
     return (
@@ -173,6 +174,11 @@ function App() {
                                 <CategoryPanel />
                             </ProtectedRoute>
                         }
+                    />
+
+                    <Route
+                        path="/notes"
+                        element={<ProtectedRoute><Notes /></ProtectedRoute>}
                     />
 
                     <Route

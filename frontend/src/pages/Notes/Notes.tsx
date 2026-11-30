@@ -1,0 +1,274 @@
+import { useMemo, useState, type FormEvent } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+    faFolder,
+    faFolderOpen,
+    faNoteSticky,
+    faPlus,
+    faSearch,
+    faThumbtack,
+    faTrashCan
+} from "@fortawesome/free-solid-svg-icons";
+
+import { AppHeader } from "../../components/AppHeader/AppHeader";
+import {
+    useNotesHome,
+    useNotesByFilters,
+    useNotesMutations,
+    useFolderMutations
+} from "../../modules/notes/notes.hooks";
+import type { NoteRecord } from "../../modules/notes/notes.types";
+import "./Notes.css";
+
+type NotesView = "all" | "pinned" | "unfiled" | "folder";
+
+function formatDate(value: string) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function getPreview(content: string) {
+    return content.replace(/\s+/g, " ").trim();
+}
+
+export function Notes() {
+    const homeQuery = useNotesHome();
+    const { create: createNote, update: updateNote, remove: removeNote } = useNotesMutations();
+    const { create: createFolder } = useFolderMutations();
+
+    const [view, setView] = useState<NotesView>("all");
+    const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
+    const [search, setSearch] = useState("");
+    const [editorNote, setEditorNote] = useState<NoteRecord | null>(null);
+    const [editorOpen, setEditorOpen] = useState(false);
+    const [folderFormOpen, setFolderFormOpen] = useState(false);
+    const [folderName, setFolderName] = useState("");
+    const [formError, setFormError] = useState<string | null>(null);
+
+    const filters = useMemo(() => ({
+        page: 1,
+        limit: 50,
+        search: search.trim() || undefined,
+        isPinned: view === "pinned" ? true : undefined,
+        withoutFolder: view === "unfiled" ? true : undefined,
+        folderId: view === "folder" ? selectedFolderId ?? undefined : undefined,
+        isArchived: false
+    }), [search, view, selectedFolderId]);
+
+    const notesQuery = useNotesByFilters(filters);
+    const notes = notesQuery.data?.items ?? [];
+    const folders = homeQuery.data?.folders ?? [];
+
+    function openNewNote() {
+        setEditorNote(null);
+        setFormError(null);
+        setEditorOpen(true);
+    }
+
+    function openNote(note: NoteRecord) {
+        setEditorNote(note);
+        setFormError(null);
+        setEditorOpen(true);
+    }
+
+    async function handleSaveNote(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const title = String(form.get("title") ?? "").trim();
+        const content = String(form.get("content") ?? "").trim();
+        const happenedAt = String(form.get("happenedAt") ?? "");
+        const folderId = String(form.get("folderId") ?? "") || null;
+        const isPinned = form.get("isPinned") === "on";
+
+        if (!title || !content) {
+            setFormError("Informe o título e o conteúdo da anotação.");
+            return;
+        }
+
+        const data = { title, content, happenedAt: happenedAt || undefined, folderId, isPinned };
+        try {
+            if (editorNote) {
+                await updateNote.mutateAsync({ id: editorNote.id, data });
+            } else {
+                await createNote.mutateAsync(data);
+            }
+            setEditorOpen(false);
+        } catch {
+            setFormError("Não foi possível salvar. Confira os dados e tente novamente.");
+        }
+    }
+
+    async function handleCreateFolder(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const name = folderName.trim();
+        if (!name) return;
+        try {
+            await createFolder.mutateAsync({ name });
+            setFolderName("");
+            setFolderFormOpen(false);
+        } catch {
+            setFormError("Não foi possível criar a pasta. Verifique se o nome já existe.");
+        }
+    }
+
+    async function handleDeleteNote() {
+        if (!editorNote || !window.confirm("Deseja excluir esta anotação?")) return;
+        try {
+            await removeNote.mutateAsync(editorNote.id);
+            setEditorOpen(false);
+        } catch {
+            setFormError("Não foi possível excluir a anotação.");
+        }
+    }
+
+    return (
+        <main className="notes-page">
+            <title>Anotações | Blue Admin</title>
+            <AppHeader />
+
+            <div className="notes-content">
+                <header className="notes-heading">
+                    <div>
+                        <span className="notes-eyebrow">Organização pessoal</span>
+                        <h1>Anotações</h1>
+                        <p>Guarde informações importantes da oficina em um só lugar.</p>
+                    </div>
+                    <button className="notes-primary-button" type="button" onClick={openNewNote}>
+                        <FontAwesomeIcon icon={faPlus} /> Nova anotação
+                    </button>
+                </header>
+
+                <div className="notes-workspace">
+                    <aside className="notes-sidebar" aria-label="Organizar anotações">
+                        <button className={view === "all" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("all"); setSelectedFolderId(null); }}>
+                            <FontAwesomeIcon icon={faNoteSticky} /> Todas as anotações
+                            <span>{homeQuery.data?.totalNotes ?? "—"}</span>
+                        </button>
+                        <button className={view === "pinned" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("pinned"); setSelectedFolderId(null); }}>
+                            <FontAwesomeIcon icon={faThumbtack} /> Fixadas
+                        </button>
+                        <button className={view === "unfiled" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("unfiled"); setSelectedFolderId(null); }}>
+                            <FontAwesomeIcon icon={faFolderOpen} /> Sem pasta
+                            <span>{homeQuery.data?.notesWithoutFolder ?? "—"}</span>
+                        </button>
+
+                        <div className="notes-sidebar__section">
+                            <div className="notes-sidebar__section-heading">
+                                <span>Pastas</span>
+                                <button type="button" aria-label="Criar pasta" title="Criar pasta" onClick={() => { setFolderFormOpen(value => !value); setFormError(null); }}>
+                                    <FontAwesomeIcon icon={faPlus} />
+                                </button>
+                            </div>
+                            {folderFormOpen && (
+                                <form className="notes-folder-form" onSubmit={handleCreateFolder}>
+                                    <input aria-label="Nome da nova pasta" placeholder="Nome da pasta" value={folderName} onChange={event => setFolderName(event.target.value)} maxLength={80} autoFocus />
+                                    <button type="submit" disabled={createFolder.isPending || !folderName.trim()}>Criar</button>
+                                </form>
+                            )}
+                            {folders.map(folder => (
+                                <button key={folder.id} className={view === "folder" && selectedFolderId === folder.id ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("folder"); setSelectedFolderId(folder.id); }}>
+                                    <FontAwesomeIcon icon={faFolder} /> <span className="notes-nav-item__name">{folder.name}</span>
+                                    <span>{folder._count.notes}</span>
+                                </button>
+                            ))}
+                            {folders.length === 0 && !homeQuery.isPending && <p className="notes-sidebar__empty">Crie pastas para organizar suas anotações.</p>}
+                        </div>
+                    </aside>
+
+                    <section className="notes-list-panel" aria-label="Lista de anotações">
+                        <div className="notes-list-toolbar">
+                            <div>
+                                <h2>{view === "pinned" ? "Anotações fixadas" : view === "unfiled" ? "Sem pasta" : view === "folder" ? folders.find(folder => folder.id === selectedFolderId)?.name ?? "Pasta" : "Todas as anotações"}</h2>
+                                <span>{notesQuery.data?.pagination.total ?? 0} {notesQuery.data?.pagination.total === 1 ? "anotação" : "anotações"}</span>
+                            </div>
+                            <label className="notes-search">
+                                <FontAwesomeIcon icon={faSearch} aria-hidden="true" />
+                                <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar anotações" aria-label="Buscar anotações" />
+                            </label>
+                        </div>
+
+                        {notesQuery.isPending && <div className="notes-state">Carregando anotações…</div>}
+                        {notesQuery.isError && (
+                            <div className="notes-state notes-state--error" role="alert">
+                                Não foi possível carregar as anotações.
+                                <button type="button" onClick={() => notesQuery.refetch()}>Tentar novamente</button>
+                            </div>
+                        )}
+                        {!notesQuery.isPending && !notesQuery.isError && notes.length === 0 && (
+                            <div className="notes-empty">
+                                <span className="notes-empty__icon"><FontAwesomeIcon icon={faNoteSticky} /></span>
+                                <h3>{search ? "Nenhuma anotação encontrada" : "Seu espaço está pronto"}</h3>
+                                <p>{search ? "Tente buscar por outro termo." : "Crie sua primeira anotação para guardar uma informação importante."}</p>
+                                {!search && <button className="notes-primary-button" type="button" onClick={openNewNote}><FontAwesomeIcon icon={faPlus} /> Criar anotação</button>}
+                            </div>
+                        )}
+                        <div className="notes-list">
+                            {notes.map(note => (
+                                <button key={note.id} className="notes-card" type="button" onClick={() => openNote(note)}>
+                                    <div className="notes-card__top">
+                                        <strong>{note.title}</strong>
+                                        {note.isPinned && <FontAwesomeIcon className="notes-card__pin" icon={faThumbtack} title="Anotação fixada" />}
+                                    </div>
+                                    <p>{getPreview(note.content) || "Sem conteúdo"}</p>
+                                    <div className="notes-card__meta">
+                                        <span>{formatDate(note.happenedAt)}</span>
+                                        {note.folder && <span><FontAwesomeIcon icon={faFolder} /> {note.folder.name}</span>}
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            {editorOpen && (
+                <div className="notes-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setEditorOpen(false); }}>
+                    <section className="notes-editor" role="dialog" aria-modal="true" aria-labelledby="notes-editor-title">
+                        <header className="notes-editor__header">
+                            <div>
+                                <span className="notes-eyebrow">{editorNote ? "Editar registro" : "Novo registro"}</span>
+                                <h2 id="notes-editor-title">{editorNote ? "Editar anotação" : "Nova anotação"}</h2>
+                            </div>
+                            <button className="notes-editor__close" type="button" aria-label="Fechar editor" onClick={() => setEditorOpen(false)}>×</button>
+                        </header>
+                        <form onSubmit={handleSaveNote}>
+                            <label className="notes-field">
+                                <span>Título</span>
+                                <input name="title" defaultValue={editorNote?.title ?? ""} placeholder="Ex.: Peças para solicitar" maxLength={160} required autoFocus />
+                            </label>
+                            <label className="notes-field">
+                                <span>Anotação</span>
+                                <textarea name="content" defaultValue={editorNote?.content ?? ""} placeholder="Escreva aqui os detalhes…" rows={9} required />
+                            </label>
+                            <div className="notes-editor__fields">
+                                <label className="notes-field">
+                                    <span>Data do registro</span>
+                                    <input name="happenedAt" type="date" defaultValue={editorNote?.happenedAt.slice(0, 10) ?? new Date().toISOString().slice(0, 10)} />
+                                </label>
+                                <label className="notes-field">
+                                    <span>Pasta</span>
+                                    <select name="folderId" defaultValue={editorNote?.folderId ?? ""}>
+                                        <option value="">Sem pasta</option>
+                                        {folders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
+                                    </select>
+                                </label>
+                            </div>
+                            <label className="notes-checkbox">
+                                <input type="checkbox" name="isPinned" defaultChecked={editorNote?.isPinned ?? false} />
+                                <span><FontAwesomeIcon icon={faThumbtack} /> Fixar esta anotação</span>
+                            </label>
+                            {formError && <p className="notes-form-error" role="alert">{formError}</p>}
+                            <footer className="notes-editor__footer">
+                                {editorNote && <button className="notes-danger-button" type="button" onClick={handleDeleteNote} disabled={removeNote.isPending}><FontAwesomeIcon icon={faTrashCan} /> Excluir</button>}
+                                <span />
+                                <button className="notes-secondary-button" type="button" onClick={() => setEditorOpen(false)}>Cancelar</button>
+                                <button className="notes-primary-button" type="submit" disabled={createNote.isPending || updateNote.isPending}>{createNote.isPending || updateNote.isPending ? "Salvando…" : "Salvar anotação"}</button>
+                            </footer>
+                        </form>
+                    </section>
+                    </div>
+            )}
+        </main>
+    );
+}

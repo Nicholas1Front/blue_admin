@@ -5,7 +5,8 @@ import {
     faChartLine,
     faScrewdriverWrench,
     faFileInvoiceDollar,
-    faTruck
+    faTruck,
+    faNoteSticky
 } from "@fortawesome/free-solid-svg-icons";
 import { useNavigate } from "react-router-dom";
 
@@ -116,6 +117,21 @@ export function Dashboard() {
                             <span className="dashboard-card__label">Operação da oficina</span>
                             <strong>Veículos</strong>
                             <p>Consulte os veículos cadastrados e acompanhe manutenções, ocorrências e hodômetros.</p>
+                        </div>
+                    </button>
+
+                    <button
+                        className="dashboard-card dashboard-card--action"
+                        type="button"
+                        onClick={() => navigate("/notes")}
+                    >
+                        <div className="dashboard-card__icon">
+                            <FontAwesomeIcon icon={faNoteSticky} />
+                        </div>
+                        <div>
+                            <span className="dashboard-card__label">Organização</span>
+                            <strong>Anotações</strong>
+                            <p>Registre informações importantes, organize por pastas e consulte depois.</p>
                         </div>
                     </button>
 
