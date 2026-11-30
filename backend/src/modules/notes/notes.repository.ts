@@ -182,6 +182,14 @@ class NotesRepository {
                 })
             } else if (notifyUsers === false) {
                 await tx.notification.deleteMany({ where: { noteId: id } })
+            } else {
+                await tx.notification.updateMany({
+                    where: { noteId: id },
+                    data: {
+                        title: updatedNote.title,
+                        message: notificationMessage(updatedNote.content)
+                    }
+                })
             }
 
             return tx.note.findUniqueOrThrow({
