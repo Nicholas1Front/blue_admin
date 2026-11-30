@@ -570,24 +570,6 @@ export function Notes() {
 
 
 
-            <Modal isOpen={deleteConfirmationOpen} title="Excluir anotação" onClose={() => setDeleteConfirmationOpen(false)}>
-                <div className="notes-delete-confirmation">
-                    <div className="notes-delete-confirmation__warning">
-                        <FontAwesomeIcon icon={faTrashCan} />
-                        <div>
-                            <strong>Tem certeza que deseja excluir esta anotação?</strong>
-                            <p>“{activeEditorNote?.title}” será excluída permanentemente. Esta ação não pode ser desfeita.</p>
-                        </div>
-                    </div>
-                    {formError && <p className="notes-form-error" role="alert">{formError}</p>}
-                    <div className="notes-delete-confirmation__actions">
-                        <button className="notes-secondary-button" type="button" onClick={() => setDeleteConfirmationOpen(false)} disabled={removeNote.isPending}>Cancelar</button>
-                        <button className="notes-danger-button" type="button" onClick={() => void handleDeleteNote()} disabled={removeNote.isPending}>
-                            <FontAwesomeIcon icon={faTrashCan} /> {removeNote.isPending ? "Excluindo…" : "Excluir anotação"}
-                        </button>
-                    </div>
-                </div>
-            </Modal>
         </main>
     );
 }
