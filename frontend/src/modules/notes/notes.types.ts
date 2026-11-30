@@ -7,6 +7,15 @@ export type NoteReferenceEntityType =
     | "equipament"
     | "user";
 
+export type NoteReferenceSearchEntityType = Exclude<NoteReferenceEntityType, "user">;
+
+export interface NoteReferenceOption {
+    entityType: NoteReferenceSearchEntityType;
+    entityId: string;
+    title: string;
+    subtitle: string;
+}
+
 export interface NoteReference {
     id: string;
     noteId: string;
