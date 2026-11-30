@@ -158,6 +158,10 @@ export function Notes() {
 
     function closeEditor() {
         setEditorOpen(false);
+        setLinkedReferenceOverride(null);
+        setReferencePickerOpen(false);
+        setReferenceSearch("");
+        setSubmittedReferenceSearch("");
         clearLinkedNoteId();
     }
 
