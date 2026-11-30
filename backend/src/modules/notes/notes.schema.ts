@@ -20,7 +20,7 @@ const queryBoolean = z.preprocess(value => {
 }, z.boolean())
 
 const parseDateInput = (value: unknown, endOfDay = false) => {
-    if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return value
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
 
     const year = Number(value.slice(0, 4))
     const month = Number(value.slice(5, 7))
