@@ -26,7 +26,7 @@ import {
     useNotesMutations,
     useFolderMutations
 } from "../../modules/notes/notes.hooks";
-import type { NoteRecord, NoteReferenceOption, NoteReferenceSearchEntityType } from "../../modules/notes/notes.types";
+import type { NoteRecord, NoteReferenceEntityType, NoteReferenceOption, NoteReferenceSearchEntityType } from "../../modules/notes/notes.types";
 import "./Notes.css";
 
 type NotesView = "all" | "agenda" | "pinned" | "unfiled" | "folder";
@@ -64,20 +64,21 @@ function getPreview(content: string) {
     return content.replace(/\s+/g, " ").trim();
 }
 
-function getReferenceTypeLabel(entityType: NoteReferenceSearchEntityType) {
+function getReferenceTypeLabel(entityType: NoteReferenceEntityType) {
     const labels: Record<NoteReferenceSearchEntityType, string> = {
         service: "Ordem de serviço",
         financial_transaction: "Lançamento financeiro",
         budget: "Orçamento",
         vehicle: "Veículo",
         client: "Cliente",
-        equipament: "Equipamento"
+        equipament: "Equipamento",
+        user: "Usuário"
     };
     return labels[entityType];
 }
 
 function getExistingReferenceOption(reference: NoteRecord["references"][number]): NoteReferenceOption {
-    const entityType = reference.entityType === "user" ? "client" : reference.entityType;
+    const entityType = reference.entityType;
     return {
         entityType,
         entityId: reference.entityId,
@@ -104,6 +105,7 @@ export function Notes() {
     const [newNoteDate, setNewNoteDate] = useState(getLocalDateInputValue());
     const [newNoteFolderId, setNewNoteFolderId] = useState<string | null>(null);
     const [selectedReferences, setSelectedReferences] = useState<NoteReferenceOption[]>([]);
+    const [referenceSelectionEdited, setReferenceSelectionEdited] = useState(false);
     const [referencePickerOpen, setReferencePickerOpen] = useState(false);
     const [referenceType, setReferenceType] = useState<NoteReferenceSearchEntityType>("service");
     const [referenceSearch, setReferenceSearch] = useState("");
@@ -140,7 +142,7 @@ export function Notes() {
     const linkedReferences = linkedNoteId && linkedNoteQuery.data
         ? linkedNoteQuery.data.references.map(getExistingReferenceOption)
         : null;
-    const activeNoteReferences = linkedReferences ?? selectedReferences;
+    const activeNoteReferences = linkedReferences && !referenceSelectionEdited ? linkedReferences : selectedReferences;
     const editorIsOpen = editorOpen || Boolean(activeEditorNote);
 
     function clearLinkedNoteId() {
@@ -163,6 +165,7 @@ export function Notes() {
         setNewNoteDate(view === "agenda" ? selectedDate : getLocalDateInputValue());
         setNewNoteFolderId(view === "folder" ? selectedFolderId : null);
         setSelectedReferences([]);
+        setReferenceSelectionEdited(true);
         setReferencePickerOpen(false);
         setReferenceSearch("");
         setSubmittedReferenceSearch("");
@@ -174,6 +177,7 @@ export function Notes() {
         clearLinkedNoteId();
         setEditorNote(note);
         setSelectedReferences(note.references.map(getExistingReferenceOption));
+        setReferenceSelectionEdited(true);
         setReferencePickerOpen(false);
         setReferenceSearch("");
         setSubmittedReferenceSearch("");
@@ -489,10 +493,13 @@ export function Notes() {
                                                     type="button"
                                                     className="notes-reference-result"
                                                     disabled={isSelected}
-                                                    onClick={() => setSelectedReferences(current => {
-                                                        if (current.some(reference => reference.entityType === option.entityType && reference.entityId === option.entityId)) return current;
-                                                        return [...current, option];
-                                                    })}
+                                                    onClick={() => {
+                                                        setReferenceSelectionEdited(true);
+                                                        setSelectedReferences(current => {
+                                                            if (current.some(reference => reference.entityType === option.entityType && reference.entityId === option.entityId)) return current;
+                                                            return [...current, option];
+                                                        });
+                                                    }}
                                                 >
                                                     <span>
                                                         <strong>{option.title}</strong>
@@ -516,9 +523,12 @@ export function Notes() {
                                                 <button
                                                     type="button"
                                                     aria-label={`Remover vínculo ${reference.title}`}
-                                                    onClick={() => setSelectedReferences(current => current.filter(item =>
-                                                        item.entityType !== reference.entityType || item.entityId !== reference.entityId
-                                                    ))}
+                                                    onClick={() => {
+                                                        setReferenceSelectionEdited(true);
+                                                        setSelectedReferences(current => current.filter(item =>
+                                                            item.entityType !== reference.entityType || item.entityId !== reference.entityId
+                                                        ));
+                                                    }}
                                                 >
                                                     <FontAwesomeIcon icon={faXmark} />
                                                 </button>
