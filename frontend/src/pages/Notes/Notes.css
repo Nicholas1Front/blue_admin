@@ -124,3 +124,22 @@
 .notes-notification-checkbox strong{color:var(--color-text);font-size:var(--font-size-sm);font-weight:var(--font-weight-semibold)}
 .notes-notification-checkbox small{color:var(--color-text-muted);font-size:var(--font-size-xs);line-height:var(--line-height-relaxed)}
 @media(max-width:600px){.notes-reference-search{grid-template-columns:1fr}.notes-reference-heading{align-items:flex-start;flex-direction:column}.notes-reference-heading .notes-secondary-button{width:100%}}
+
+/* Shared modal integration and note deletion confirmation */
+.notes-editor {
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+.notes-delete-confirmation { display: flex; flex-direction: column; gap: var(--spacing-5); }
+.notes-delete-confirmation__warning { display: flex; align-items: flex-start; gap: var(--spacing-3); color: var(--color-text-secondary); }
+.notes-delete-confirmation__warning > svg { flex-shrink: 0; margin-top: .2rem; color: var(--color-danger); }
+.notes-delete-confirmation__warning strong { color: var(--color-text); }
+.notes-delete-confirmation__warning p { margin-top: var(--spacing-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.notes-delete-confirmation__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--spacing-2); }
+@media (max-width: 600px) { .notes-delete-confirmation__actions button { flex: 1; } }

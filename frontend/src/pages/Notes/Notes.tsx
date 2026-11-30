@@ -271,6 +271,7 @@ export function Notes() {
             closeEditor();
         } catch {
             setFormError("Não foi possível excluir a anotação.");
+            setDeleteConfirmationOpen(true);
         }
     }
 
