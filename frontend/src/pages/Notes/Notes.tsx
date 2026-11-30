@@ -125,6 +125,7 @@ export function Notes() {
     const [submittedReferenceFilters, setSubmittedReferenceFilters] = useState<NoteReferenceSearchFilters>({});
     const [editorNote, setEditorNote] = useState<NoteRecord | null>(null);
     const [editorOpen, setEditorOpen] = useState(false);
+    const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
     const [folderFormOpen, setFolderFormOpen] = useState(false);
     const [folderName, setFolderName] = useState("");
     const [folderError, setFolderError] = useState<string | null>(null);
