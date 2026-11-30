@@ -9,6 +9,34 @@ export type NoteReferenceEntityType =
 
 export type NoteReferenceSearchEntityType = Exclude<NoteReferenceEntityType, "user">;
 
+export interface NoteReferenceSearchFilters {
+    clientName?: string;
+    clientDocument?: string;
+    clientAddress?: string;
+    equipamentType?: string;
+    equipamentBrand?: string;
+    equipamentModel?: string;
+    equipamentIdentification?: string;
+    serviceId?: string;
+    serviceClientName?: string;
+    serviceClientDocument?: string;
+    serviceEquipament?: string;
+    serviceStatus?: string;
+    serviceEntryDateFrom?: string;
+    serviceEntryDateTo?: string;
+    budgetId?: string;
+    budgetClientName?: string;
+    budgetClientDocument?: string;
+    budgetEquipament?: string;
+    budgetStatus?: string;
+    vehicleTitle?: string;
+    vehiclePlate?: string;
+    vehicleRenavam?: string;
+    transactionDescription?: string;
+    transactionType?: string;
+    transactionDate?: string;
+}
+
 export interface NoteReferenceOption {
     entityType: NoteReferenceEntityType;
     entityId: string;

@@ -26,6 +26,7 @@ import type {
     FindNotesFilters,
     FindNotificationsFilters,
     NoteReferenceSearchEntityType,
+    NoteReferenceSearchFilters,
     UpdateFolderRequest,
     UpdateNoteRequest
 } from "./notes.types";
@@ -148,15 +149,15 @@ export function useNotificationMutations() {
 
 export function useNoteReferenceSearch(
     entityType: NoteReferenceSearchEntityType,
-    search: string,
+    filters: NoteReferenceSearchFilters,
     enabled = true
 ) {
-    const normalizedSearch = search.trim();
+    const hasFilters = Object.values(filters).some(value => value !== undefined && value !== "");
 
     return useQuery({
-        queryKey: notesQueryKeys.referenceSearch(entityType, normalizedSearch),
-        queryFn: () => searchNoteReferenceOptions(entityType, normalizedSearch),
-        enabled: enabled && normalizedSearch.length >= 2,
+        queryKey: notesQueryKeys.referenceSearch(entityType, filters),
+        queryFn: () => searchNoteReferenceOptions(entityType, filters),
+        enabled: enabled && hasFilters,
         staleTime: 30_000
     });
 }
