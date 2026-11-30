@@ -105,7 +105,7 @@ export function Notes() {
     const [newNoteDate, setNewNoteDate] = useState(getLocalDateInputValue());
     const [newNoteFolderId, setNewNoteFolderId] = useState<string | null>(null);
     const [selectedReferences, setSelectedReferences] = useState<NoteReferenceOption[]>([]);
-    const [referenceSelectionEdited, setReferenceSelectionEdited] = useState(false);
+    const [linkedReferenceOverride, setLinkedReferenceOverride] = useState<{ noteId: string; references: NoteReferenceOption[] } | null>(null);
     const [referencePickerOpen, setReferencePickerOpen] = useState(false);
     const [referenceType, setReferenceType] = useState<NoteReferenceSearchEntityType>("service");
     const [referenceSearch, setReferenceSearch] = useState("");
@@ -142,7 +142,9 @@ export function Notes() {
     const linkedReferences = linkedNoteId && linkedNoteQuery.data
         ? linkedNoteQuery.data.references.map(getExistingReferenceOption)
         : null;
-    const activeNoteReferences = linkedReferences && !referenceSelectionEdited ? linkedReferences : selectedReferences;
+    const activeNoteReferences = linkedReferences
+        ? linkedReferenceOverride?.noteId === linkedNoteId ? linkedReferenceOverride.references : linkedReferences
+        : selectedReferences;
     const editorIsOpen = editorOpen || Boolean(activeEditorNote);
 
     function clearLinkedNoteId() {
@@ -159,13 +161,20 @@ export function Notes() {
         clearLinkedNoteId();
     }
 
+    function updateActiveReferences(references: NoteReferenceOption[]) {
+        if (linkedNoteId && linkedNoteQuery.data) {
+            setLinkedReferenceOverride({ noteId: linkedNoteId, references });
+        } else {
+            setSelectedReferences(references);
+        }
+    }
+
     function openNewNote() {
         clearLinkedNoteId();
         setEditorNote(null);
         setNewNoteDate(view === "agenda" ? selectedDate : getLocalDateInputValue());
         setNewNoteFolderId(view === "folder" ? selectedFolderId : null);
         setSelectedReferences([]);
-        setReferenceSelectionEdited(true);
         setReferencePickerOpen(false);
         setReferenceSearch("");
         setSubmittedReferenceSearch("");
@@ -496,10 +505,8 @@ export function Notes() {
                                                     disabled={isSelected}
                                                     onClick={() => {
                                                         setReferenceSelectionEdited(true);
-                                                        setSelectedReferences(current => {
-                                                            if (current.some(reference => reference.entityType === option.entityType && reference.entityId === option.entityId)) return current;
-                                                            return [...current, option];
-                                                        });
+                                                        if (activeNoteReferences.some(reference => reference.entityType === option.entityType && reference.entityId === option.entityId)) return;
+                                                        updateActiveReferences([...activeNoteReferences, option]);
                                                     }}
                                                 >
                                                     <span>
@@ -526,7 +533,7 @@ export function Notes() {
                                                     aria-label={`Remover vínculo ${reference.title}`}
                                                     onClick={() => {
                                                         setReferenceSelectionEdited(true);
-                                                        setSelectedReferences(current => current.filter(item =>
+                                                        updateActiveReferences(activeNoteReferences.filter(item =>
                                                             item.entityType !== reference.entityType || item.entityId !== reference.entityId
                                                         ));
                                                     }}
