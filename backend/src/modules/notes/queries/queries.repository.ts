@@ -44,7 +44,13 @@ class NotesQueriesRepository {
         const { start, end } = getBrazilDayRange(date)
         const where = {
             isArchived: false,
-            happenedAt: { gte: start, lt: end }
+            happenedAt: { gte: start, lt: end },
+            ...(filters.search && {
+                OR: [
+                    { title: { contains: filters.search, mode: 'insensitive' as const } },
+                    { content: { contains: filters.search, mode: 'insensitive' as const } }
+                ]
+            })
         }
 
         const [items, total] = await prisma.$transaction([

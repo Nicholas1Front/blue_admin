@@ -77,3 +77,8 @@
 .notes-agenda-controls > div button { color: var(--color-primary-300); background: transparent; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
 .notes-agenda-controls input { max-width: 10rem; min-height: 2.25rem; padding: 0 var(--spacing-2); font-size: var(--font-size-xs); }
 @media (max-width: 650px) { .notes-agenda-controls { flex-wrap: wrap; padding: var(--spacing-3); } .notes-agenda-controls > div { order: -1; width: 100%; } .notes-agenda-controls input { flex: 1; min-width: 0; } }
+
+.notes-pagination{display:flex;align-items:center;justify-content:center;gap:var(--spacing-4);padding:var(--spacing-4);border-top:1px solid var(--color-border);color:var(--color-text-secondary);font-size:var(--font-size-sm)}
+.notes-pagination button{min-height:2.25rem;padding:0 var(--spacing-3);color:var(--color-primary-300);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md)}
+.notes-pagination button:disabled{cursor:not-allowed;opacity:.45}
+@media(max-width:420px){.notes-pagination{gap:var(--spacing-2);font-size:var(--font-size-xs)}.notes-pagination button{padding:0 var(--spacing-2)}}

@@ -99,6 +99,7 @@ export interface NotesHomeResponse {
 
 export interface FindNotesByDayFilters {
     date: string;
+    search?: string;
     page?: number;
     limit?: number;
 }

@@ -66,6 +66,7 @@ export function Notes() {
     const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
     const [search, setSearch] = useState("");
     const [selectedDate, setSelectedDate] = useState(getLocalDateInputValue());
+    const [selectedDatePage, setSelectedDatePage] = useState(1);
     const [newNoteDate, setNewNoteDate] = useState(getLocalDateInputValue());
     const [editorNote, setEditorNote] = useState<NoteRecord | null>(null);
     const [editorOpen, setEditorOpen] = useState(false);
@@ -85,10 +86,15 @@ export function Notes() {
     }), [search, view, selectedFolderId]);
 
     const notesQuery = useNotesByFilters(filters, view !== "agenda");
-    const dayQuery = useNotesByDay({ date: selectedDate, page: 1, limit: 50 }, view === "agenda");
+    const dayQuery = useNotesByDay({
+        date: selectedDate,
+        search: search.trim() || undefined,
+        page: selectedDatePage,
+        limit: 50
+    }, view === "agenda");
     const activeQuery = view === "agenda" ? dayQuery : notesQuery;
     const sourceNotes = view === "agenda" ? dayQuery.data?.items ?? [] : notesQuery.data?.items ?? [];
-    const notes = sourceNotes.filter(note => !search.trim() || `${note.title} ${note.content}`.toLowerCase().includes(search.trim().toLowerCase()));
+    const notes = sourceNotes;
     const folders = homeQuery.data?.folders ?? [];
 
     function openNewNote() {
@@ -217,7 +223,7 @@ export function Notes() {
                         <div className="notes-list-toolbar">
                             <div>
                                 <h2>{view === "agenda" ? "Agenda do dia" : view === "pinned" ? "Anotações fixadas" : view === "unfiled" ? "Sem pasta" : view === "folder" ? folders.find(folder => folder.id === selectedFolderId)?.name ?? "Pasta" : "Todas as anotações"}</h2>
-                                <span>{view === "agenda" ? notes.length : notesQuery.data?.pagination.total ?? 0} {(view === "agenda" ? notes.length : notesQuery.data?.pagination.total) === 1 ? "anotação" : "anotações"}</span>
+                                <span>{view === "agenda" ? dayQuery.data?.pagination.total ?? 0 : notesQuery.data?.pagination.total ?? 0} {(view === "agenda" ? dayQuery.data?.pagination.total : notesQuery.data?.pagination.total) === 1 ? "anotação" : "anotações"}</span>
                             </div>
                             <label className="notes-search">
                                 <FontAwesomeIcon icon={faSearch} aria-hidden="true" />
@@ -227,12 +233,12 @@ export function Notes() {
 
                         {view === "agenda" && (
                             <div className="notes-agenda-controls">
-                                <button type="button" aria-label="Dia anterior" onClick={() => setSelectedDate(value => shiftDate(value, -1))}>‹</button>
+                                <button type="button" aria-label="Dia anterior" onClick={() => { setSelectedDate(value => shiftDate(value, -1)); setSelectedDatePage(1); }}>‹</button>
                                 <div>
                                     <strong>{formatAgendaDate(selectedDate)}</strong>
-                                    <button type="button" onClick={() => setSelectedDate(getLocalDateInputValue())}>Hoje</button>
+                                    <button type="button" onClick={() => { setSelectedDate(getLocalDateInputValue()); setSelectedDatePage(1); }}>Hoje</button>
                                 </div>
-                                <input type="date" aria-label="Selecionar dia da agenda" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} />
+                                <input type="date" aria-label="Selecionar dia da agenda" value={selectedDate} onChange={event => { if (event.target.value) { setSelectedDate(event.target.value); setSelectedDatePage(1); } }} />
                                 <button type="button" aria-label="Próximo dia" onClick={() => setSelectedDate(value => shiftDate(value, 1))}>›</button>
                             </div>
                         )}
@@ -265,6 +271,13 @@ export function Notes() {
                                     </div>
                                 </button>
                             ))}
+                        {view === "agenda" && (dayQuery.data?.pagination.totalPages ?? 0) > 1 && (
+                            <nav className="notes-pagination" aria-label="Paginação da agenda">
+                                <button type="button" disabled={selectedDatePage <= 1} onClick={() => setSelectedDatePage(page => page - 1)}>Anterior</button>
+                                <span>Página {selectedDatePage} de {dayQuery.data?.pagination.totalPages}</span>
+                                <button type="button" disabled={selectedDatePage >= (dayQuery.data?.pagination.totalPages ?? 1)} onClick={() => setSelectedDatePage(page => page + 1)}>Próxima</button>
+                            </nav>
+                        )}
                         </div>
                     </section>
                 </div>
