@@ -65,7 +65,17 @@ export function AppHeader() {
                     <span className="app-header__user-email">{user?.email}</span>
                 </span>
 
-                <div className="app-header__notifications">
+                <div
+                    className="app-header__notifications"
+                    onBlur={event => {
+                        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                            setNotificationsOpen(false);
+                        }
+                    }}
+                    onKeyDown={event => {
+                        if (event.key === "Escape") setNotificationsOpen(false);
+                    }}
+                >
                     <button
                         className="app-header__action"
                         type="button"
