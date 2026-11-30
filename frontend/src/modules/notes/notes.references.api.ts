@@ -92,4 +92,6 @@ export async function searchNoteReferenceOptions(
             }));
         }
     }
+
+    return [];
 }
