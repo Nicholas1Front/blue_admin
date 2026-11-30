@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
     faFolder,
     faFolderOpen,
+    faCalendarDays,
     faNoteSticky,
     faPlus,
     faSearch,
@@ -36,6 +37,21 @@ function formatDate(value: string) {
     return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+function shiftDate(value: string, days: number) {
+    const date = new Date(`${value}T12:00:00`);
+    date.setDate(date.getDate() + days);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+function formatAgendaDate(value: string) {
+    return new Date(`${value}T12:00:00`).toLocaleDateString("pt-BR", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric"
+    });
+}
+
 function getPreview(content: string) {
     return content.replace(/\s+/g, " ").trim();
 }
@@ -48,6 +64,8 @@ export function Notes() {
     const [view, setView] = useState<NotesView>("all");
     const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
     const [search, setSearch] = useState("");
+    const [selectedDate, setSelectedDate] = useState(getLocalDateInputValue());
+    const [newNoteDate, setNewNoteDate] = useState(getLocalDateInputValue());
     const [editorNote, setEditorNote] = useState<NoteRecord | null>(null);
     const [editorOpen, setEditorOpen] = useState(false);
     const [folderFormOpen, setFolderFormOpen] = useState(false);
@@ -65,12 +83,16 @@ export function Notes() {
         isArchived: false
     }), [search, view, selectedFolderId]);
 
-    const notesQuery = useNotesByFilters(filters);
-    const notes = notesQuery.data?.items ?? [];
+    const notesQuery = useNotesByFilters(filters, view !== "agenda");
+    const dayQuery = useNotesByDay({ date: selectedDate, page: 1, limit: 50 }, view === "agenda");
+    const activeQuery = view === "agenda" ? dayQuery : notesQuery;
+    const sourceNotes = view === "agenda" ? dayQuery.data?.items ?? [] : notesQuery.data?.items ?? [];
+    const notes = sourceNotes.filter(note => !search.trim() || `${note.title} ${note.content}`.toLowerCase().includes(search.trim().toLowerCase()));
     const folders = homeQuery.data?.folders ?? [];
 
     function openNewNote() {
         setEditorNote(null);
+        setNewNoteDate(view === "agenda" ? selectedDate : getLocalDateInputValue());
         setFormError(null);
         setEditorOpen(true);
     }
@@ -155,6 +177,9 @@ export function Notes() {
                             <FontAwesomeIcon icon={faNoteSticky} /> Todas as anotações
                             <span>{homeQuery.data?.totalNotes ?? "—"}</span>
                         </button>
+                        <button className={view === "agenda" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("agenda"); setSelectedFolderId(null); }}>
+                            <FontAwesomeIcon icon={faCalendarDays} /> Agenda
+                        </button>
                         <button className={view === "pinned" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("pinned"); setSelectedFolderId(null); }}>
                             <FontAwesomeIcon icon={faThumbtack} /> Fixadas
                         </button>
@@ -190,8 +215,8 @@ export function Notes() {
                     <section className="notes-list-panel" aria-label="Lista de anotações">
                         <div className="notes-list-toolbar">
                             <div>
-                                <h2>{view === "pinned" ? "Anotações fixadas" : view === "unfiled" ? "Sem pasta" : view === "folder" ? folders.find(folder => folder.id === selectedFolderId)?.name ?? "Pasta" : "Todas as anotações"}</h2>
-                                <span>{notesQuery.data?.pagination.total ?? 0} {notesQuery.data?.pagination.total === 1 ? "anotação" : "anotações"}</span>
+                                <h2>{view === "agenda" ? "Agenda do dia" : view === "pinned" ? "Anotações fixadas" : view === "unfiled" ? "Sem pasta" : view === "folder" ? folders.find(folder => folder.id === selectedFolderId)?.name ?? "Pasta" : "Todas as anotações"}</h2>
+                                <span>{view === "agenda" ? notes.length : notesQuery.data?.pagination.total ?? 0} {(view === "agenda" ? notes.length : notesQuery.data?.pagination.total) === 1 ? "anotação" : "anotações"}</span>
                             </div>
                             <label className="notes-search">
                                 <FontAwesomeIcon icon={faSearch} aria-hidden="true" />
@@ -199,14 +224,25 @@ export function Notes() {
                             </label>
                         </div>
 
-                        {notesQuery.isPending && <div className="notes-state">Carregando anotações…</div>}
-                        {notesQuery.isError && (
-                            <div className="notes-state notes-state--error" role="alert">
-                                Não foi possível carregar as anotações.
-                                <button type="button" onClick={() => notesQuery.refetch()}>Tentar novamente</button>
+                        {view === "agenda" && (
+                            <div className="notes-agenda-controls">
+                                <button type="button" aria-label="Dia anterior" onClick={() => setSelectedDate(value => shiftDate(value, -1))}>‹</button>
+                                <div>
+                                    <strong>{formatAgendaDate(selectedDate)}</strong>
+                                    <button type="button" onClick={() => setSelectedDate(getLocalDateInputValue())}>Hoje</button>
+                                </div>
+                                <input type="date" aria-label="Selecionar dia da agenda" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} />
+                                <button type="button" aria-label="Próximo dia" onClick={() => setSelectedDate(value => shiftDate(value, 1))}>›</button>
                             </div>
                         )}
-                        {!notesQuery.isPending && !notesQuery.isError && notes.length === 0 && (
+                        {activeQuery.isPending && <div className="notes-state">Carregando anotações…</div>}
+                        {activeQuery.isError && (
+                            <div className="notes-state notes-state--error" role="alert">
+                                Não foi possível carregar as anotações.
+                                <button type="button" onClick={() => activeQuery.refetch()}>Tentar novamente</button>
+                            </div>
+                        )}
+                        {!activeQuery.isPending && !activeQuery.isError && notes.length === 0 && (
                             <div className="notes-empty">
                                 <span className="notes-empty__icon"><FontAwesomeIcon icon={faNoteSticky} /></span>
                                 <h3>{search ? "Nenhuma anotação encontrada" : "Seu espaço está pronto"}</h3>
@@ -255,7 +291,7 @@ export function Notes() {
                             <div className="notes-editor__fields">
                                 <label className="notes-field">
                                     <span>Data do registro</span>
-                                    <input name="happenedAt" type="date" defaultValue={editorNote?.happenedAt.slice(0, 10) ?? getLocalDateInputValue()} />
+                                    <input name="happenedAt" type="date" defaultValue={editorNote?.happenedAt.slice(0, 10) ?? newNoteDate} />
                                 </label>
                                 <label className="notes-field">
                                     <span>Pasta</span>
