@@ -65,7 +65,7 @@ function getPreview(content: string) {
 }
 
 function getReferenceTypeLabel(entityType: NoteReferenceEntityType) {
-    const labels: Record<NoteReferenceSearchEntityType, string> = {
+    const labels: Record<NoteReferenceEntityType, string> = {
         service: "Ordem de serviço",
         financial_transaction: "Lançamento financeiro",
         budget: "Orçamento",
