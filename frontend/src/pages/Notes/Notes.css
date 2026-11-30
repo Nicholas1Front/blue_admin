@@ -34,6 +34,10 @@
 .notes-search input{width:100%;min-width:0;border:0;background:transparent;box-shadow:none!important;font-size:var(--font-size-sm)}
 .notes-search input:focus{outline:none}
 .notes-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-3);padding:var(--spacing-4)}
+.notes-list--agenda{display:flex;flex-direction:column;gap:0;padding:0}
+.notes-list--agenda .notes-card{min-height:0;border:0;border-bottom:1px solid var(--color-border);border-radius:0;background:transparent}
+.notes-list--agenda .notes-card:last-child{border-bottom:0}
+.notes-list--agenda .notes-card:hover{background:var(--color-surface-hover)}
 .notes-card{display:flex;flex-direction:column;min-width:0;min-height:9rem;padding:var(--spacing-4);color:var(--color-text);background:var(--color-surface-raised);border:1px solid var(--color-border);border-radius:var(--radius-md);text-align:left;transition:border-color var(--transition-fast),background var(--transition-fast)}
 .notes-card:hover{border-color:var(--color-primary-400);background:var(--color-surface-hover)}
 .notes-card__top{display:flex;align-items:flex-start;gap:var(--spacing-2)}
