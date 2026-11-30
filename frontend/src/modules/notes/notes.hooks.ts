@@ -18,12 +18,14 @@ import {
     updateNote
 } from "./notes.api";
 import { notesQueryKeys } from "./notes.queryKeys";
+import { searchNoteReferenceOptions } from "./notes.references.api";
 import type {
     CreateFolderRequest,
     CreateNoteRequest,
     FindNotesByDayFilters,
     FindNotesFilters,
     FindNotificationsFilters,
+    NoteReferenceSearchEntityType,
     UpdateFolderRequest,
     UpdateNoteRequest
 } from "./notes.types";
@@ -142,4 +144,19 @@ export function useNotificationMutations() {
     });
 
     return { markRead, markAllRead };
+}
+
+export function useNoteReferenceSearch(
+    entityType: NoteReferenceSearchEntityType,
+    search: string,
+    enabled = true
+) {
+    const normalizedSearch = search.trim();
+
+    return useQuery({
+        queryKey: notesQueryKeys.referenceSearch(entityType, normalizedSearch),
+        queryFn: () => searchNoteReferenceOptions(entityType, normalizedSearch),
+        enabled: enabled && normalizedSearch.length >= 2,
+        staleTime: 30_000
+    });
 }
