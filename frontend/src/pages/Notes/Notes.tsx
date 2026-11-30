@@ -91,7 +91,6 @@ export function Notes() {
     const [searchParams, setSearchParams] = useSearchParams();
     const linkedNoteId = searchParams.get("noteId") ?? undefined;
     const linkedNoteQuery = useNoteById(linkedNoteId);
-    const referenceSearchQuery = useNoteReferenceSearch(referenceType, submittedReferenceSearch, referencePickerOpen);
     const homeQuery = useNotesHome();
     const { create: createNote, update: updateNote, remove: removeNote } = useNotesMutations();
     const { create: createFolder } = useFolderMutations();
@@ -116,6 +115,8 @@ export function Notes() {
     const [folderName, setFolderName] = useState("");
     const [folderError, setFolderError] = useState<string | null>(null);
     const [formError, setFormError] = useState<string | null>(null);
+
+    const referenceSearchQuery = useNoteReferenceSearch(referenceType, submittedReferenceSearch, referencePickerOpen);
 
     const filters = useMemo(() => ({
         page: selectedNotesPage,
@@ -508,7 +509,6 @@ export function Notes() {
                                                     className="notes-reference-result"
                                                     disabled={isSelected}
                                                     onClick={() => {
-                                                        setReferenceSelectionEdited(true);
                                                         if (activeNoteReferences.some(reference => reference.entityType === option.entityType && reference.entityId === option.entityId)) return;
                                                         updateActiveReferences([...activeNoteReferences, option]);
                                                     }}
@@ -536,7 +536,6 @@ export function Notes() {
                                                     type="button"
                                                     aria-label={`Remover vínculo ${reference.title}`}
                                                     onClick={() => {
-                                                        setReferenceSelectionEdited(true);
                                                         updateActiveReferences(activeNoteReferences.filter(item =>
                                                             item.entityType !== reference.entityType || item.entityId !== reference.entityId
                                                         ));
