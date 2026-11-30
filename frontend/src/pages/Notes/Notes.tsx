@@ -227,7 +227,7 @@ export function Notes() {
                             </div>
                             <label className="notes-search">
                                 <FontAwesomeIcon icon={faSearch} aria-hidden="true" />
-                                <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar anotações" aria-label="Buscar anotações" />
+                                <input value={search} onChange={event => { setSearch(event.target.value); setSelectedDatePage(1); }} placeholder="Buscar anotações" aria-label="Buscar anotações" />
                             </label>
                         </div>
 
@@ -239,7 +239,7 @@ export function Notes() {
                                     <button type="button" onClick={() => { setSelectedDate(getLocalDateInputValue()); setSelectedDatePage(1); }}>Hoje</button>
                                 </div>
                                 <input type="date" aria-label="Selecionar dia da agenda" value={selectedDate} onChange={event => { if (event.target.value) { setSelectedDate(event.target.value); setSelectedDatePage(1); } }} />
-                                <button type="button" aria-label="Próximo dia" onClick={() => setSelectedDate(value => shiftDate(value, 1))}>›</button>
+                                <button type="button" aria-label="Próximo dia" onClick={() => { setSelectedDate(value => shiftDate(value, 1)); setSelectedDatePage(1); }}>›</button>
                             </div>
                         )}
                         {activeQuery.isPending && <div className="notes-state">Carregando anotações…</div>}
@@ -271,6 +271,7 @@ export function Notes() {
                                     </div>
                                 </button>
                             ))}
+                        </div>
                         {view === "agenda" && (dayQuery.data?.pagination.totalPages ?? 0) > 1 && (
                             <nav className="notes-pagination" aria-label="Paginação da agenda">
                                 <button type="button" disabled={selectedDatePage <= 1} onClick={() => setSelectedDatePage(page => page - 1)}>Anterior</button>
@@ -278,7 +279,6 @@ export function Notes() {
                                 <button type="button" disabled={selectedDatePage >= (dayQuery.data?.pagination.totalPages ?? 1)} onClick={() => setSelectedDatePage(page => page + 1)}>Próxima</button>
                             </nav>
                         )}
-                        </div>
                     </section>
                 </div>
             </div>
