@@ -22,7 +22,15 @@ import "./Notes.css";
 
 type NotesView = "all" | "pinned" | "unfiled" | "folder";
 
-function getLocalDateInputValue() {\n    const now = new Date();\n    const year = now.getFullYear();\n    const month = String(now.getMonth() + 1).padStart(2, "0");\n    const day = String(now.getDate()).padStart(2, "0");\n    return `${year}-${month}-${day}`;\n}\n\nfunction formatDate(value: string) {
+function getLocalDateInputValue() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+function formatDate(value: string) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "";
     return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
@@ -44,6 +52,7 @@ export function Notes() {
     const [editorOpen, setEditorOpen] = useState(false);
     const [folderFormOpen, setFolderFormOpen] = useState(false);
     const [folderName, setFolderName] = useState("");
+    const [folderError, setFolderError] = useState<string | null>(null);
     const [formError, setFormError] = useState<string | null>(null);
 
     const filters = useMemo(() => ({
@@ -106,9 +115,10 @@ export function Notes() {
         try {
             await createFolder.mutateAsync({ name });
             setFolderName("");
+            setFolderError(null);
             setFolderFormOpen(false);
         } catch {
-            setFormError("Não foi possível criar a pasta. Verifique se o nome já existe.");
+            setFolderError("Não foi possível criar a pasta. Verifique se o nome já existe.");
         }
     }
 
@@ -166,6 +176,7 @@ export function Notes() {
                                     <button type="submit" disabled={createFolder.isPending || !folderName.trim()}>Criar</button>
                                 </form>
                             )}
+                            {folderError && <p className="notes-folder-error" role="alert">{folderError}</p>}
                             {folders.map(folder => (
                                 <button key={folder.id} className={view === "folder" && selectedFolderId === folder.id ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("folder"); setSelectedFolderId(folder.id); }}>
                                     <FontAwesomeIcon icon={faFolder} /> <span className="notes-nav-item__name">{folder.name}</span>
