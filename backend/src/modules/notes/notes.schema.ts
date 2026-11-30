@@ -62,10 +62,6 @@ export const findNotesSchema = z.object({
     happenedTo: z.coerce.date().optional(),
     referenceType: noteReferenceSchema.shape.entityType.optional(),
     referenceId: z.string().min(1).optional()
-}).refine(data => !(data.folderId && data.withoutFolder), {
-    message: 'folderId cannot be combined with withoutFolder=true'
-}).refine(data => !(data.happenedFrom && data.happenedTo && data.happenedFrom > data.happenedTo), {
-    message: 'happenedFrom must be before or equal to happenedTo'
 })
 
 export type CreateNoteDTO = z.infer<typeof createNoteSchema>
