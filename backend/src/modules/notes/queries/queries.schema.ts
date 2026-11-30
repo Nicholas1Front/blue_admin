@@ -6,6 +6,8 @@ const dateSchema = z.string()
         const year = Number(value.slice(0, 4))
         const month = Number(value.slice(5, 7))
         const day = Number(value.slice(8, 10))
+        if (year < 1) return false
+
         const date = new Date(0)
         date.setUTCFullYear(year, month - 1, day)
         date.setUTCHours(0, 0, 0, 0)
