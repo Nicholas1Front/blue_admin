@@ -549,7 +549,7 @@ export function Notes() {
                         {folderError && <p className="notes-form-error" role="alert">{folderError}</p>}
                         <div className="notes-delete-confirmation__actions">
                             <button className="notes-secondary-button" type="button" onClick={() => setDeleteFolderTarget(null)} disabled={removeFolder.isPending}>Cancelar</button>
-                            <button className="notes-danger-button" type="button" onClick={() => void handleDeleteFolder()} disabled={removeFolder.isPending}><FontAwesomeIcon icon={faTrashCan} /> {removeFolder.isPending ? "Excluindo…” : "Excluir pasta"}</button>
+                            <button className="notes-danger-button" type="button" onClick={() => void handleDeleteFolder()} disabled={removeFolder.isPending}><FontAwesomeIcon icon={faTrashCan} /> {removeFolder.isPending ? "Excluindo…" : "Excluir pasta"}</button>
                         </div>
                     </div>
                 </Modal>
