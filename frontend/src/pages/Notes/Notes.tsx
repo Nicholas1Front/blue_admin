@@ -192,6 +192,7 @@ export function Notes() {
     }), [search, view, selectedFolderId, selectedNotesPage, happenedFrom, happenedTo, referenceTypeFilter, referenceIdFilter]);
 
     const filtersValid = !happenedFrom || !happenedTo || happenedFrom <= happenedTo;
+    const hasNoteSearchCriteria = Boolean(search.trim() || happenedFrom || happenedTo || referenceTypeFilter || referenceIdFilter.trim() || (view !== "all" && view !== "agenda"));
 
     const notesQuery = useNotesByFilters(filters, view !== "agenda" && filtersValid);
     const dayQuery = useNotesByDay({
@@ -545,9 +546,9 @@ export function Notes() {
                         {filtersValid && !activeQuery.isPending && !activeQuery.isError && notes.length === 0 && (
                             <div className="notes-empty">
                                 <span className="notes-empty__icon"><FontAwesomeIcon icon={faNoteSticky} /></span>
-                                <h3>{search ? "Nenhuma anotação encontrada" : "Seu espaço está pronto"}</h3>
-                                <p>{search ? "Tente buscar por outro termo." : "Crie sua primeira anotação para guardar uma informação importante."}</p>
-                                {!search && <button className="notes-primary-button" type="button" onClick={openNewNote}><FontAwesomeIcon icon={faPlus} /> Criar anotação</button>}
+                                <h3>{hasNoteSearchCriteria ? "Nenhuma anotação encontrada" : view === "agenda" ? "Nenhuma anotação para este dia" : "Seu espaço está pronto"}</h3>
+                                <p>{hasNoteSearchCriteria ? "Tente alterar a busca ou os filtros." : view === "agenda" ? "Adicione uma anotação para esta data." : "Crie sua primeira anotação para guardar uma informação importante."}</p>
+                                {!hasNoteSearchCriteria && <button className="notes-primary-button" type="button" onClick={openNewNote}><FontAwesomeIcon icon={faPlus} /> Criar anotação</button>}
                             </div>
                         )}
                         <div className={view === "agenda" ? "notes-list notes-list--agenda" : "notes-list"}>
