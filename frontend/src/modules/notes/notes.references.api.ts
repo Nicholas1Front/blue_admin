@@ -100,6 +100,7 @@ export async function searchNoteReferenceOptions(
         }
         case "budget": {
             const result = await findBudgetsByAdvancedFilters({
+                search: filters.budgetSearch,
                 budgetId: filters.budgetId,
                 clientName: filters.budgetClientName,
                 clientDocument: filters.budgetClientDocument,
@@ -109,6 +110,8 @@ export async function searchNoteReferenceOptions(
                 totalAmountMax: filters.budgetTotalAmountMax ? Number(filters.budgetTotalAmountMax) : undefined,
                 finalAmountMin: filters.budgetFinalAmountMin ? Number(filters.budgetFinalAmountMin) : undefined,
                 finalAmountMax: filters.budgetFinalAmountMax ? Number(filters.budgetFinalAmountMax) : undefined,
+                globalDiscountMin: filters.budgetGlobalDiscountMin ? Number(filters.budgetGlobalDiscountMin) : undefined,
+                globalDiscountMax: filters.budgetGlobalDiscountMax ? Number(filters.budgetGlobalDiscountMax) : undefined,
                 itemTitle: filters.budgetItemTitle,
                 itemDescription: filters.budgetItemDescription,
                 itemCategoryName: filters.budgetItemCategoryName,
@@ -118,6 +121,8 @@ export async function searchNoteReferenceOptions(
                 itemUnitValueMax: filters.budgetItemUnitValueMax ? Number(filters.budgetItemUnitValueMax) : undefined,
                 itemTotalAmountMin: filters.budgetItemTotalAmountMin ? Number(filters.budgetItemTotalAmountMin) : undefined,
                 itemTotalAmountMax: filters.budgetItemTotalAmountMax ? Number(filters.budgetItemTotalAmountMax) : undefined,
+                itemDiscountMin: filters.budgetItemDiscountMin ? Number(filters.budgetItemDiscountMin) : undefined,
+                itemDiscountMax: filters.budgetItemDiscountMax ? Number(filters.budgetItemDiscountMax) : undefined,
                 page: 1,
                 limit: maxResults
             });

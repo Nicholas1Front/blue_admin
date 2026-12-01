@@ -30,11 +30,14 @@ export interface NoteReferenceSearchFilters {
     budgetClientName?: string;
     budgetClientDocument?: string;
     budgetEquipament?: string;
+    budgetSearch?: string;
     budgetStatus?: string;
     budgetTotalAmountMin?: string;
     budgetTotalAmountMax?: string;
     budgetFinalAmountMin?: string;
     budgetFinalAmountMax?: string;
+    budgetGlobalDiscountMin?: string;
+    budgetGlobalDiscountMax?: string;
     budgetItemTitle?: string;
     budgetItemDescription?: string;
     budgetItemCategoryName?: string;
@@ -44,6 +47,8 @@ export interface NoteReferenceSearchFilters {
     budgetItemUnitValueMax?: string;
     budgetItemTotalAmountMin?: string;
     budgetItemTotalAmountMax?: string;
+    budgetItemDiscountMin?: string;
+    budgetItemDiscountMax?: string;
     vehicleTitle?: string;
     vehiclePlate?: string;
     vehicleRenavam?: string;
