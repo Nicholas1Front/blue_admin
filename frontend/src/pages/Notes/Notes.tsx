@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
     faFolder,
     faFolderOpen,
+    faPen,
     faCalendarDays,
     faNoteSticky,
     faPlus,
@@ -29,7 +30,7 @@ import {
     useNotesMutations,
     useFolderMutations
 } from "../../modules/notes/notes.hooks";
-import type { NoteRecord, NoteReferenceEntityType, NoteReferenceOption, NoteReferenceSearchEntityType, NoteReferenceSearchFilters } from "../../modules/notes/notes.types";
+import type { NoteFolder, NoteRecord, NoteReferenceEntityType, NoteReferenceOption, NoteReferenceSearchEntityType, NoteReferenceSearchFilters } from "../../modules/notes/notes.types";
 import "./Notes.css";
 
 type NotesView = "all" | "agenda" | "pinned" | "unfiled" | "folder";
@@ -123,7 +124,7 @@ export function Notes() {
     const linkedNoteQuery = useNoteById(linkedNoteId);
     const homeQuery = useNotesHome();
     const { create: createNote, update: updateNote, remove: removeNote } = useNotesMutations();
-    const { create: createFolder } = useFolderMutations();
+    const { create: createFolder, update: updateFolder, remove: removeFolder } = useFolderMutations();
 
     const [view, setView] = useState<NotesView>("all");
     const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
@@ -144,6 +145,10 @@ export function Notes() {
     const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
     const [folderFormOpen, setFolderFormOpen] = useState(false);
     const [folderName, setFolderName] = useState("");
+    const [folderSearch, setFolderSearch] = useState("");
+    const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
+    const [editingFolderName, setEditingFolderName] = useState("");
+    const [deleteFolderTarget, setDeleteFolderTarget] = useState<NoteFolder | null>(null);
     const [folderError, setFolderError] = useState<string | null>(null);
     const [formError, setFormError] = useState<string | null>(null);
     const [referenceNavigationMessage, setReferenceNavigationMessage] = useState<string | null>(null);
@@ -187,6 +192,7 @@ export function Notes() {
     const sourceNotes = view === "agenda" ? dayQuery.data?.items ?? [] : notesQuery.data?.items ?? [];
     const notes = sourceNotes;
     const folders = homeQuery.data?.folders ?? [];
+    const visibleFolders = folders.filter(folder => folder.name.toLocaleLowerCase("pt-BR").includes(folderSearch.trim().toLocaleLowerCase("pt-BR")));
     const activeEditorNote = linkedNoteId ? linkedNoteQuery.data ?? null : editorNote;
     const linkedReferences = linkedNoteId && linkedNoteQuery.data
         ? linkedNoteQuery.data.references.map(getExistingReferenceOption)
@@ -322,6 +328,41 @@ export function Notes() {
         }
     }
 
+    function startFolderEdit(folder: NoteFolder) {
+        setEditingFolderId(folder.id);
+        setEditingFolderName(folder.name);
+        setFolderError(null);
+    }
+
+    async function handleUpdateFolder(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!editingFolderId) return;
+        const name = editingFolderName.trim();
+        if (!name) { setFolderError("Informe o nome da pasta."); return; }
+        try {
+            await updateFolder.mutateAsync({ id: editingFolderId, data: { name } });
+            setEditingFolderId(null);
+            setEditingFolderName("");
+            setFolderError(null);
+        } catch {
+            setFolderError("Não foi possível renomear a pasta. Verifique se o nome já existe.");
+        }
+    }
+
+    async function handleDeleteFolder() {
+        if (!deleteFolderTarget) return;
+        try {
+            await removeFolder.mutateAsync(deleteFolderTarget.id);
+            if (selectedFolderId === deleteFolderTarget.id) {
+                setView("all"); setSelectedFolderId(null); setSelectedNotesPage(1);
+            }
+            setFolderError(null);
+            setDeleteFolderTarget(null);
+        } catch {
+            setFolderError("Não foi possível excluir a pasta. Tente novamente.");
+        }
+    }
+
     async function handleDeleteNote() {
         if (!activeEditorNote) return;
 
@@ -395,20 +436,37 @@ export function Notes() {
                                     <FontAwesomeIcon icon={faPlus} />
                                 </button>
                             </div>
+                            <label className="notes-folder-search"><FontAwesomeIcon icon={faSearch} aria-hidden="true" /><input value={folderSearch} onChange={event => setFolderSearch(event.target.value)} placeholder="Pesquisar pastas" aria-label="Pesquisar pastas" /></label>
                             {folderFormOpen && (
                                 <form className="notes-folder-form" onSubmit={handleCreateFolder}>
-                                    <input aria-label="Nome da nova pasta" placeholder="Nome da pasta" value={folderName} onChange={event => setFolderName(event.target.value)} maxLength={80} autoFocus />
-                                    <button type="submit" disabled={createFolder.isPending || !folderName.trim()}>Criar</button>
+                                    <input aria-label="Nome da nova pasta" placeholder="Nome da pasta" value={folderName} onChange={event => setFolderName(event.target.value)} maxLength={100} autoFocus />
+                                    <button type="submit" disabled={createFolder.isPending || !folderName.trim()}>{createFolder.isPending ? "Criando…" : "Criar"}</button>
                                 </form>
                             )}
                             {folderError && <p className="notes-folder-error" role="alert">{folderError}</p>}
-                            {folders.map(folder => (
-                                <button key={folder.id} className={view === "folder" && selectedFolderId === folder.id ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("folder"); setSelectedFolderId(folder.id); setSelectedNotesPage(1); }}>
-                                    <FontAwesomeIcon icon={faFolder} /> <span className="notes-nav-item__name">{folder.name}</span>
-                                    <span>{folder._count.notes}</span>
-                                </button>
+                            {visibleFolders.map(folder => (
+                                <div className="notes-folder-row" key={folder.id}>
+                                    {editingFolderId === folder.id ? (
+                                        <form className="notes-folder-form notes-folder-form--edit" onSubmit={handleUpdateFolder}>
+                                            <input aria-label="Novo nome da pasta" value={editingFolderName} onChange={event => setEditingFolderName(event.target.value)} maxLength={100} autoFocus />
+                                            <button type="submit" disabled={updateFolder.isPending || !editingFolderName.trim()}>{updateFolder.isPending ? "Salvando…" : "Salvar"}</button>
+                                            <button type="button" onClick={() => setEditingFolderId(null)} disabled={updateFolder.isPending}>Cancelar</button>
+                                        </form>
+                                    ) : (
+                                        <>
+                                            <button className={view === "folder" && selectedFolderId === folder.id ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("folder"); setSelectedFolderId(folder.id); setSelectedNotesPage(1); }}>
+                                                <FontAwesomeIcon icon={faFolder} /> <span className="notes-nav-item__name">{folder.name}</span><span>{folder._count.notes}</span>
+                                            </button>
+                                            <div className="notes-folder-actions">
+                                                <button type="button" aria-label={`Renomear pasta ${folder.name}`} title="Renomear pasta" onClick={() => startFolderEdit(folder)}><FontAwesomeIcon icon={faPen} /></button>
+                                                <button type="button" aria-label={`Excluir pasta ${folder.name}`} title="Excluir pasta" onClick={() => { setDeleteFolderTarget(folder); setFolderError(null); }}><FontAwesomeIcon icon={faTrashCan} /></button>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
                             ))}
                             {folders.length === 0 && !homeQuery.isPending && <p className="notes-sidebar__empty">Crie pastas para organizar suas anotações.</p>}
+                            {folders.length > 0 && visibleFolders.length === 0 && <p className="notes-sidebar__empty">Nenhuma pasta corresponde à pesquisa.</p>}
                         </div>
                     </aside>
 
@@ -483,6 +541,19 @@ export function Notes() {
                     </section>
                 </div>
             </div>
+
+            {deleteFolderTarget && (
+                <Modal isOpen={Boolean(deleteFolderTarget)} title="Excluir pasta" onClose={() => setDeleteFolderTarget(null)} size="medium">
+                    <div className="notes-delete-confirmation">
+                        <div className="notes-delete-confirmation__warning"><FontAwesomeIcon icon={faTrashCan} /><div><strong>Excluir a pasta “{deleteFolderTarget.name}”?</strong><p>As anotações desta pasta serão mantidas e ficarão em “Sem pasta”.</p></div></div>
+                        {folderError && <p className="notes-form-error" role="alert">{folderError}</p>}
+                        <div className="notes-delete-confirmation__actions">
+                            <button className="notes-secondary-button" type="button" onClick={() => setDeleteFolderTarget(null)} disabled={removeFolder.isPending}>Cancelar</button>
+                            <button className="notes-danger-button" type="button" onClick={() => void handleDeleteFolder()} disabled={removeFolder.isPending}><FontAwesomeIcon icon={faTrashCan} /> {removeFolder.isPending ? "Excluindo…” : "Excluir pasta"}</button>
+                        </div>
+                    </div>
+                </Modal>
+            )}
 
             {editorIsOpen && (
                 <Modal isOpen={editorIsOpen} title={deleteConfirmationOpen ? "Excluir anotação" : referencePickerStage === "types" ? "Referenciar registro" : referencePickerStage === "search" ? getReferenceTypeLabel(referenceType) : activeEditorNote ? "Editar anotação" : "Nova anotação"} onClose={() => deleteConfirmationOpen ? setDeleteConfirmationOpen(false) : closeEditor()} size="wide" mobileFullScreen>
