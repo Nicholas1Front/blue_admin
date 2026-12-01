@@ -15,6 +15,7 @@ interface ModalProps {
     children: ReactNode;
     onClose: () => void;
     size?: "default" | "wide";
+    mobileFullScreen?: boolean;
 }
 
 export function Modal({
@@ -22,7 +23,8 @@ export function Modal({
     title,
     children,
     onClose,
-    size = "default"
+    size = "default",
+    mobileFullScreen = false
 }: ModalProps) {
     const modalRef = useRef<HTMLElement | null>(null);
     const onCloseRef = useRef(onClose);
@@ -86,7 +88,7 @@ export function Modal({
 
     return createPortal(
         <div
-            className="modal-backdrop"
+            className={`modal-backdrop${mobileFullScreen ? " modal-backdrop--mobile-fullscreen" : ""}`}
             role="presentation"
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget) {
@@ -96,7 +98,7 @@ export function Modal({
         >
             <section
                 ref={modalRef}
-                className={`modal${size === "wide" ? " modal--wide" : ""}`}
+                className={`modal${size === "wide" ? " modal--wide" : ""}${mobileFullScreen ? " modal--mobile-fullscreen" : ""}`}
                 role="dialog"
                 tabIndex={-1}
                 aria-modal="true"

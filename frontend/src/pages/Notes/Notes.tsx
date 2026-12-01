@@ -485,7 +485,7 @@ export function Notes() {
             </div>
 
             {editorIsOpen && (
-                <Modal isOpen={editorIsOpen} title={deleteConfirmationOpen ? "Excluir anotação" : referencePickerStage === "types" ? "Referenciar registro" : referencePickerStage === "search" ? getReferenceTypeLabel(referenceType) : activeEditorNote ? "Editar anotação" : "Nova anotação"} onClose={() => deleteConfirmationOpen ? setDeleteConfirmationOpen(false) : closeEditor()} size="wide">
+                <Modal isOpen={editorIsOpen} title={deleteConfirmationOpen ? "Excluir anotação" : referencePickerStage === "types" ? "Referenciar registro" : referencePickerStage === "search" ? getReferenceTypeLabel(referenceType) : activeEditorNote ? "Editar anotação" : "Nova anotação"} onClose={() => deleteConfirmationOpen ? setDeleteConfirmationOpen(false) : closeEditor()} size="wide" mobileFullScreen>
                     {deleteConfirmationOpen ? (
             <div className="notes-delete-confirmation">
                 <div className="notes-delete-confirmation__warning">
