@@ -34,6 +34,7 @@ export async function searchNoteReferenceOptions(
     switch (entityType) {
         case "client": {
             const clients = await findClients({
+                id: filters.clientId,
                 name: filters.clientName,
                 document: filters.clientDocument,
                 address: filters.clientAddress
@@ -47,6 +48,7 @@ export async function searchNoteReferenceOptions(
         }
         case "equipament": {
             const sharedFilters = {
+                id: filters.equipamentId,
                 type: filters.equipamentType,
                 brand: filters.equipamentBrand,
                 model: filters.equipamentModel
@@ -54,20 +56,33 @@ export async function searchNoteReferenceOptions(
             const clientSearchActive = Boolean(filters.equipamentClientName || filters.equipamentClientDocument);
             const clients = clientSearchActive
                 ? await findClients({
+                    id: filters.equipamentClientId,
                     name: filters.equipamentClientName,
                     document: filters.equipamentClientDocument
                 })
                 : [];
-            const clientIds = clientSearchActive ? clients.map(client => client.id) : [undefined];
-            const identificationFilters = filters.equipamentIdentification
-                ? ["mainIdentification", "additionalIdentification"] as const
-                : [undefined];
+            const clientIds = clientSearchActive
+                ? clients.map(client => client.id)
+                : filters.equipamentClientId
+                    ? [filters.equipamentClientId]
+                    : [undefined];
+            const generalIdentification = filters.equipamentIdentification;
+            const identificationQueries = generalIdentification
+                && !filters.equipamentMainIdentification
+                && !filters.equipamentAdditionalIdentification
+                ? [
+                    { mainIdentification: generalIdentification },
+                    { additionalIdentification: generalIdentification }
+                ]
+                : [{
+                    mainIdentification: filters.equipamentMainIdentification,
+                    additionalIdentification: filters.equipamentAdditionalIdentification
+                }];
             const equipamentSearches = clientIds.flatMap(clientId =>
-                identificationFilters.map(identification => findEquipaments({
+                identificationQueries.map(identification => findEquipaments({
                     ...sharedFilters,
                     ...(clientId ? { clientId } : {}),
-                    ...(identification === "mainIdentification" ? { mainIdentification: filters.equipamentIdentification } : {}),
-                    ...(identification === "additionalIdentification" ? { additionalIdentification: filters.equipamentIdentification } : {})
+                    ...identification
                 }))
             );
             const equipaments = (await Promise.all(equipamentSearches)).flat();
@@ -76,7 +91,7 @@ export async function searchNoteReferenceOptions(
                 entityType,
                 entityId: equipament.id,
                 title: equipamentTitle(equipament.brand, equipament.model) || equipament.type,
-                subtitle: [equipament.type, equipament.mainIdentification, clientNames.get(equipament.clientId)].filter(Boolean).join(" · ")
+                subtitle: [equipament.type, equipament.mainIdentification, equipament.additionalIdentification, clientNames.get(equipament.clientId)].filter(Boolean).join(" · ")
             })));
         }
         case "service": {
@@ -166,9 +181,27 @@ export async function searchNoteReferenceOptions(
         }
         case "vehicle": {
             const result = await findVehiclesByFilters({
+                search: filters.vehicleSearch,
+                vehicleId: filters.vehicleId,
                 title: filters.vehicleTitle,
                 plate: filters.vehiclePlate,
                 renavam: filters.vehicleRenavam,
+                crlv: filters.vehicleCrlv,
+                crv: filters.vehicleCrv,
+                observations: filters.vehicleObservations,
+                currentKilometerMin: filters.vehicleCurrentKilometerMin ? Number(filters.vehicleCurrentKilometerMin) : undefined,
+                currentKilometerMax: filters.vehicleCurrentKilometerMax ? Number(filters.vehicleCurrentKilometerMax) : undefined,
+                vehicleCreatedAtFrom: filters.vehicleCreatedAtFrom,
+                vehicleCreatedAtTo: filters.vehicleCreatedAtTo,
+                vehicleUpdatedAtFrom: filters.vehicleUpdatedAtFrom,
+                vehicleUpdatedAtTo: filters.vehicleUpdatedAtTo,
+                historyId: filters.vehicleHistoryId,
+                historyEventType: filters.vehicleHistoryEventType,
+                historyDescription: filters.vehicleHistoryDescription,
+                historyKilometerMin: filters.vehicleHistoryKilometerMin ? Number(filters.vehicleHistoryKilometerMin) : undefined,
+                historyKilometerMax: filters.vehicleHistoryKilometerMax ? Number(filters.vehicleHistoryKilometerMax) : undefined,
+                historyDateFrom: filters.vehicleHistoryDateFrom,
+                historyDateTo: filters.vehicleHistoryDateTo,
                 page: 1,
                 limit: maxResults
             });

@@ -10,9 +10,14 @@ export type NoteReferenceEntityType =
 export type NoteReferenceSearchEntityType = Exclude<NoteReferenceEntityType, "user">;
 
 export interface NoteReferenceSearchFilters {
+    clientId?: string;
     clientName?: string;
     clientDocument?: string;
     clientAddress?: string;
+    equipamentId?: string;
+    equipamentClientId?: string;
+    equipamentMainIdentification?: string;
+    equipamentAdditionalIdentification?: string;
     equipamentType?: string;
     equipamentBrand?: string;
     equipamentModel?: string;
@@ -82,6 +87,24 @@ export interface NoteReferenceSearchFilters {
     budgetItemDiscountMax?: string;
     vehicleTitle?: string;
     vehiclePlate?: string;
+    vehicleSearch?: string;
+    vehicleId?: string;
+    vehicleCrlv?: string;
+    vehicleCrv?: string;
+    vehicleObservations?: string;
+    vehicleCurrentKilometerMin?: string;
+    vehicleCurrentKilometerMax?: string;
+    vehicleCreatedAtFrom?: string;
+    vehicleCreatedAtTo?: string;
+    vehicleUpdatedAtFrom?: string;
+    vehicleUpdatedAtTo?: string;
+    vehicleHistoryId?: string;
+    vehicleHistoryEventType?: string;
+    vehicleHistoryDescription?: string;
+    vehicleHistoryKilometerMin?: string;
+    vehicleHistoryKilometerMax?: string;
+    vehicleHistoryDateFrom?: string;
+    vehicleHistoryDateTo?: string;
     vehicleRenavam?: string;
     transactionDescription?: string;
     transactionType?: string;
