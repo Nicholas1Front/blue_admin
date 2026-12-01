@@ -444,20 +444,22 @@ export function Notes() {
 
                 <div className="notes-workspace">
                     <aside className="notes-sidebar" aria-label="Organizar anotações">
-                        <button className={view === "all" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("all"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
-                            <FontAwesomeIcon icon={faNoteSticky} /> Todas as anotações
-                            <span>{homeQuery.data?.totalNotes ?? "—"}</span>
-                        </button>
-                        <button className={view === "agenda" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("agenda"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
-                            <FontAwesomeIcon icon={faCalendarDays} /> Agenda
-                        </button>
-                        <button className={view === "pinned" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("pinned"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
-                            <FontAwesomeIcon icon={faThumbtack} /> Fixadas
-                        </button>
-                        <button className={view === "unfiled" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("unfiled"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
-                            <FontAwesomeIcon icon={faFolderOpen} /> Sem pasta
-                            <span>{homeQuery.data?.notesWithoutFolder ?? "—"}</span>
-                        </button>
+                        <section className="notes-quick-nav" aria-label="Atalhos de anotações">
+                            <button className={view === "all" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("all"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
+                                <FontAwesomeIcon icon={faNoteSticky} /> <span className="notes-nav-item__label">Todas as anotações</span>
+                                <span>{homeQuery.data?.totalNotes ?? "—"}</span>
+                            </button>
+                            <button className={view === "agenda" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("agenda"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
+                                <FontAwesomeIcon icon={faCalendarDays} /> <span className="notes-nav-item__label">Agenda</span>
+                            </button>
+                            <button className={view === "pinned" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("pinned"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
+                                <FontAwesomeIcon icon={faThumbtack} /> <span className="notes-nav-item__label">Fixadas</span>
+                            </button>
+                            <button className={view === "unfiled" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("unfiled"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
+                                <FontAwesomeIcon icon={faFolderOpen} /> <span className="notes-nav-item__label">Sem pasta</span>
+                                <span>{homeQuery.data?.notesWithoutFolder ?? "—"}</span>
+                            </button>
+                        </section>
 
                         <div className="notes-sidebar__section">
                             <div className="notes-sidebar__section-heading">
@@ -474,8 +476,9 @@ export function Notes() {
                                 </form>
                             )}
                             {folderError && <p className="notes-folder-error" role="alert">{folderError}</p>}
-                            {visibleFolders.map(folder => (
-                                <div className="notes-folder-row" key={folder.id}>
+                            <div className="notes-folder-grid">
+                                {visibleFolders.map(folder => (
+                                    <div className="notes-folder-row" key={folder.id}>
                                     {editingFolderId === folder.id ? (
                                         <form className="notes-folder-form notes-folder-form--edit" onSubmit={handleUpdateFolder}>
                                             <input aria-label="Novo nome da pasta" value={editingFolderName} onChange={event => setEditingFolderName(event.target.value)} maxLength={100} autoFocus />
@@ -493,8 +496,9 @@ export function Notes() {
                                             </div>
                                         </>
                                     )}
-                                </div>
-                            ))}
+                                    </div>
+                                ))}
+                            </div>
                             {folders.length === 0 && !homeQuery.isPending && <p className="notes-sidebar__empty">Crie pastas para organizar suas anotações.</p>}
                             {folders.length > 0 && visibleFolders.length === 0 && <p className="notes-sidebar__empty">Nenhuma pasta corresponde à pesquisa.</p>}
                         </div>
