@@ -528,12 +528,12 @@ export function Notes() {
                                         {referencePickerStage === "types" ? (
                                             <div className="notes-reference-type-grid">
                                                 {([
-                                                    ["service","Ordens de serviço","Pesquisar por OS, cliente, equipamento, status e data de entrada"],
-                                                    ["budget","Orçamentos","Pesquisar por orçamento, cliente, equipamento e status"],
+                                                    ["service","Ordens de serviço","Busca geral, cliente/equipamento, atividades, lançamentos e histórico"],
+                                                    ["budget","Orçamentos","Busca geral, valores, itens, datas, descontos e histórico"],
                                                     ["client","Clientes","Pesquisar por nome, documento ou endereço"],
-                                                    ["equipament","Equipamentos","Pesquisar por tipo, marca, modelo e identificação"],
-                                                    ["vehicle","Veículos","Pesquisar por nome, placa ou RENAVAM"],
-                                                    ["financial_transaction","Lançamentos financeiros","Pesquisar por descrição, tipo e data"]
+                                                    ["equipament","Equipamentos","Pesquisar por cliente, tipo, marca, modelo e identificações"],
+                                                    ["vehicle","Veículos","Busca geral, documentos, hodômetro, datas e histórico"],
+                                                    ["financial_transaction","Lançamentos financeiros","Descrição, tipo, categoria, valor e data"]
                                                 ] as Array<[NoteReferenceSearchEntityType,string,string]>).map(([type,label,description]) => <button className="notes-reference-type" type="button" key={type} onClick={() => { setReferenceType(type); setReferenceFilters({}); setSubmittedReferenceFilters({}); setReferencePickerStage("search"); }}>
                                                     <strong>{label}</strong><small>{description}</small>
                                                 </button>)}
