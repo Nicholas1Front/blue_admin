@@ -556,9 +556,9 @@ export function Notes() {
                                 return (
                                     <article key={note.id} className={isExpanded ? "notes-card is-expanded" : "notes-card"}>
                                         <button className="notes-card__open" type="button" onClick={() => openNote(note)} aria-label={`Editar anotação ${note.title}`}>
-                                            <div className="notes-card__top"><strong>{note.title}</strong>{note.isPinned && <FontAwesomeIcon className="notes-card__pin" icon={faThumbtack} title="Anotação fixada" />}</div>
-                                            <p className={isExpanded ? "notes-card__content is-expanded" : "notes-card__content"}>{isExpanded ? note.content : getPreview(note.content) || "Sem conteúdo"}</p>
-                                            <div className="notes-card__meta"><span>{formatDate(note.happenedAt)}</span>{note.folder && <span><FontAwesomeIcon icon={faFolder} /> {note.folder.name}</span>}{note.references.length > 0 && <span title={`${note.references.length} registro(s) relacionado(s)`}><FontAwesomeIcon icon={faLink} /> {note.references.length} vínculo(s)</span>}</div>
+                                            <span className="notes-card__top"><strong>{note.title}</strong>{note.isPinned && <FontAwesomeIcon className="notes-card__pin" icon={faThumbtack} title="Anotação fixada" />}</span>
+                                            <span className={isExpanded ? "notes-card__content is-expanded" : "notes-card__content"}>{isExpanded ? note.content : getPreview(note.content) || "Sem conteúdo"}</span>
+                                            <span className="notes-card__meta"><span>{formatDate(note.happenedAt)}</span>{note.folder && <span><FontAwesomeIcon icon={faFolder} /> {note.folder.name}</span>}{note.references.length > 0 && <span title={`${note.references.length} registro(s) relacionado(s)`}><FontAwesomeIcon icon={faLink} /> {note.references.length} vínculo(s)</span>}</span>
                                         </button>
                                         <button className="notes-card__expand" type="button" aria-expanded={isExpanded} onClick={() => toggleNoteExpanded(note.id)}>{isExpanded ? "Recolher nota" : "Mostrar nota completa"}</button>
                                     </article>
@@ -584,7 +584,7 @@ export function Notes() {
             </div>
 
             {deleteFolderTarget && (
-                <Modal isOpen={Boolean(deleteFolderTarget)} title="Excluir pasta" onClose={() => setDeleteFolderTarget(null)} size="medium">
+                <Modal isOpen={Boolean(deleteFolderTarget)} title="Excluir pasta" onClose={() => setDeleteFolderTarget(null)} size="default">
                     <div className="notes-delete-confirmation">
                         <div className="notes-delete-confirmation__warning"><FontAwesomeIcon icon={faTrashCan} /><div><strong>Excluir a pasta “{deleteFolderTarget.name}”?</strong><p>As anotações desta pasta serão mantidas e ficarão em “Sem pasta”.</p></div></div>
                         {folderError && <p className="notes-form-error" role="alert">{folderError}</p>}
