@@ -282,7 +282,9 @@
 .notes-sidebar__section-heading{padding:0 0 var(--spacing-3);font-size:var(--font-size-sm);letter-spacing:0}
 .notes-sidebar__section-heading button{width:2.25rem;height:2.25rem;border:1px solid var(--color-border)}
 .notes-sidebar__navigation-heading{padding-bottom:var(--spacing-2)}
-.notes-folder-search{width:min(100%,30rem);min-height:2.75rem;margin:0 0 var(--spacing-3)}
+.notes-folder-search{display:flex;align-items:center;gap:var(--spacing-2);width:min(100%,30rem);min-height:2.75rem;margin:0 0 var(--spacing-3);padding:0 var(--spacing-3);color:var(--color-text-muted);background:var(--color-background);border:1px solid var(--color-border);border-radius:var(--radius-md)}
+.notes-folder-search input{width:100%;min-width:0;border:0;background:transparent;box-shadow:none!important;font-size:var(--font-size-sm)}
+.notes-folder-search input:focus{outline:none}
 .notes-folder-form{width:min(100%,38rem);padding:var(--spacing-2) 0 var(--spacing-3)}
 .notes-folder-form input{flex:1;min-width:0;min-height:2.5rem;padding:0 var(--spacing-3);font-size:var(--font-size-sm)}
 .notes-folder-form button{padding:0 var(--spacing-3)}
