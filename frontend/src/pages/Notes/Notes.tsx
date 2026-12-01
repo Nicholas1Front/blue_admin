@@ -130,6 +130,12 @@ export function Notes() {
     const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
     const [selectedNotesPage, setSelectedNotesPage] = useState(1);
     const [search, setSearch] = useState("");
+    const [filtersOpen, setFiltersOpen] = useState(false);
+    const [happenedFrom, setHappenedFrom] = useState("");
+    const [happenedTo, setHappenedTo] = useState("");
+    const [referenceTypeFilter, setReferenceTypeFilter] = useState<NoteReferenceEntityType | "">("");
+    const [referenceIdFilter, setReferenceIdFilter] = useState("");
+    const [expandedNoteIds, setExpandedNoteIds] = useState<Set<string>>(new Set());
     const [selectedDate, setSelectedDate] = useState(getLocalDateInputValue());
     const [selectedDatePage, setSelectedDatePage] = useState(1);
     const [newNoteDate, setNewNoteDate] = useState(getLocalDateInputValue());
@@ -178,10 +184,16 @@ export function Notes() {
         isPinned: view === "pinned" ? true : undefined,
         withoutFolder: view === "unfiled" ? true : undefined,
         folderId: view === "folder" ? selectedFolderId ?? undefined : undefined,
-        isArchived: false
-    }), [search, view, selectedFolderId, selectedNotesPage]);
+        isArchived: false,
+        happenedFrom: happenedFrom || undefined,
+        happenedTo: happenedTo || undefined,
+        referenceType: referenceTypeFilter || undefined,
+        referenceId: referenceIdFilter.trim() || undefined
+    }), [search, view, selectedFolderId, selectedNotesPage, happenedFrom, happenedTo, referenceTypeFilter, referenceIdFilter]);
 
-    const notesQuery = useNotesByFilters(filters, view !== "agenda");
+    const filtersValid = !happenedFrom || !happenedTo || happenedFrom <= happenedTo;
+
+    const notesQuery = useNotesByFilters(filters, view !== "agenda" && filtersValid);
     const dayQuery = useNotesByDay({
         date: selectedDate,
         search: search.trim() || undefined,
@@ -189,7 +201,7 @@ export function Notes() {
         limit: 50
     }, view === "agenda");
     const activeQuery = view === "agenda" ? dayQuery : notesQuery;
-    const sourceNotes = view === "agenda" ? dayQuery.data?.items ?? [] : notesQuery.data?.items ?? [];
+    const sourceNotes = view === "agenda" ? dayQuery.data?.items ?? [] : filtersValid ? notesQuery.data?.items ?? [] : [];
     const notes = sourceNotes;
     const folders = homeQuery.data?.folders ?? [];
     const visibleFolders = folders.filter(folder => folder.name.toLocaleLowerCase("pt-BR").includes(folderSearch.trim().toLocaleLowerCase("pt-BR")));
@@ -203,6 +215,23 @@ export function Notes() {
             : linkedReferences
         : selectedReferences;
     const editorIsOpen = editorOpen || Boolean(activeEditorNote);
+
+    function toggleNoteExpanded(noteId: string) {
+        setExpandedNoteIds(current => {
+            const next = new Set(current);
+            if (next.has(noteId)) next.delete(noteId);
+            else next.add(noteId);
+            return next;
+        });
+    }
+
+    function clearNoteFilters() {
+        setHappenedFrom("");
+        setHappenedTo("");
+        setReferenceTypeFilter("");
+        setReferenceIdFilter("");
+        setSelectedNotesPage(1);
+    }
 
     function clearLinkedNoteId() {
         if (!linkedNoteId) return;
@@ -476,12 +505,25 @@ export function Notes() {
                                 <h2>{view === "agenda" ? "Agenda do dia" : view === "pinned" ? "Anotações fixadas" : view === "unfiled" ? "Sem pasta" : view === "folder" ? folders.find(folder => folder.id === selectedFolderId)?.name ?? "Pasta" : "Todas as anotações"}</h2>
                                 <span>{view === "agenda" ? dayQuery.data?.pagination.total ?? 0 : notesQuery.data?.pagination.total ?? 0} {(view === "agenda" ? dayQuery.data?.pagination.total : notesQuery.data?.pagination.total) === 1 ? "anotação" : "anotações"}</span>
                             </div>
-                            <label className="notes-search">
-                                <FontAwesomeIcon icon={faSearch} aria-hidden="true" />
-                                <input value={search} onChange={event => { setSearch(event.target.value); setSelectedDatePage(1); setSelectedNotesPage(1); }} placeholder="Buscar anotações" aria-label="Buscar anotações" />
-                            </label>
+                            <div className="notes-toolbar-actions">
+                                <label className="notes-search">
+                                    <FontAwesomeIcon icon={faSearch} aria-hidden="true" />
+                                    <input value={search} onChange={event => { setSearch(event.target.value); setSelectedDatePage(1); setSelectedNotesPage(1); }} placeholder="Buscar anotações" aria-label="Buscar anotações" />
+                                </label>
+                                {view !== "agenda" && <button className="notes-filter-toggle" type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}>{filtersOpen ? "Ocultar filtros" : "Filtros"}{[happenedFrom, happenedTo, referenceTypeFilter, referenceIdFilter.trim()].filter(Boolean).length > 0 && <span>{[happenedFrom, happenedTo, referenceTypeFilter, referenceIdFilter.trim()].filter(Boolean).length}</span>}</button>}
+                            </div>
                         </div>
 
+                        {filtersOpen && view !== "agenda" && (
+                            <div className="notes-filter-panel">
+                                <label><span>Data da anotação a partir de</span><input type="date" value={happenedFrom} onChange={event => { setHappenedFrom(event.target.value); setSelectedNotesPage(1); }} /></label>
+                                <label><span>Data da anotação até</span><input type="date" value={happenedTo} onChange={event => { setHappenedTo(event.target.value); setSelectedNotesPage(1); }} /></label>
+                                <label><span>Tipo de referência</span><select value={referenceTypeFilter} onChange={event => { setReferenceTypeFilter(event.target.value as NoteReferenceEntityType | ""); setSelectedNotesPage(1); }}><option value="">Todos os tipos</option><option value="service">Ordem de serviço</option><option value="financial_transaction">Lançamento financeiro</option><option value="budget">Orçamento</option><option value="vehicle">Veículo</option><option value="client">Cliente</option><option value="equipament">Equipamento</option><option value="user">Usuário</option></select></label>
+                                <label><span>ID da referência</span><input value={referenceIdFilter} onChange={event => { setReferenceIdFilter(event.target.value); setSelectedNotesPage(1); }} placeholder="ID exato do registro" /></label>
+                                <button className="notes-secondary-button" type="button" onClick={clearNoteFilters}>Limpar filtros</button>
+                            </div>
+                        )}
+                        {!filtersValid && view !== "agenda" && <p className="notes-filter-error" role="alert">A data inicial não pode ser posterior à data final.</p>}
                         {view === "agenda" && (
                             <div className="notes-agenda-controls">
                                 <button type="button" aria-label="Dia anterior" onClick={() => { setSelectedDate(value => shiftDate(value, -1)); setSelectedDatePage(1); }}>‹</button>
@@ -493,14 +535,14 @@ export function Notes() {
                                 <button type="button" aria-label="Próximo dia" onClick={() => { setSelectedDate(value => shiftDate(value, 1)); setSelectedDatePage(1); }}>›</button>
                             </div>
                         )}
-                        {activeQuery.isPending && <div className="notes-state">Carregando anotações…</div>}
-                        {activeQuery.isError && (
+                        {filtersValid && activeQuery.isPending && <div className="notes-state">Carregando anotações…</div>}
+                        {filtersValid && activeQuery.isError && (
                             <div className="notes-state notes-state--error" role="alert">
                                 Não foi possível carregar as anotações.
                                 <button type="button" onClick={() => activeQuery.refetch()}>Tentar novamente</button>
                             </div>
                         )}
-                        {!activeQuery.isPending && !activeQuery.isError && notes.length === 0 && (
+                        {filtersValid && !activeQuery.isPending && !activeQuery.isError && notes.length === 0 && (
                             <div className="notes-empty">
                                 <span className="notes-empty__icon"><FontAwesomeIcon icon={faNoteSticky} /></span>
                                 <h3>{search ? "Nenhuma anotação encontrada" : "Seu espaço está pronto"}</h3>
@@ -509,20 +551,19 @@ export function Notes() {
                             </div>
                         )}
                         <div className={view === "agenda" ? "notes-list notes-list--agenda" : "notes-list"}>
-                            {notes.map(note => (
-                                <button key={note.id} className="notes-card" type="button" onClick={() => openNote(note)}>
-                                    <div className="notes-card__top">
-                                        <strong>{note.title}</strong>
-                                        {note.isPinned && <FontAwesomeIcon className="notes-card__pin" icon={faThumbtack} title="Anotação fixada" />}
-                                    </div>
-                                    <p>{getPreview(note.content) || "Sem conteúdo"}</p>
-                                    <div className="notes-card__meta">
-                                        <span>{formatDate(note.happenedAt)}</span>
-                                        {note.folder && <span><FontAwesomeIcon icon={faFolder} /> {note.folder.name}</span>}
-                                        {note.references.length > 0 && <span title={`${note.references.length} registro(s) relacionado(s)`}><FontAwesomeIcon icon={faLink} /> {note.references.length} vínculo(s)</span>}
-                                    </div>
-                                </button>
-                            ))}
+                            {notes.map(note => {
+                                const isExpanded = expandedNoteIds.has(note.id);
+                                return (
+                                    <article key={note.id} className={isExpanded ? "notes-card is-expanded" : "notes-card"}>
+                                        <button className="notes-card__open" type="button" onClick={() => openNote(note)} aria-label={`Editar anotação ${note.title}`}>
+                                            <div className="notes-card__top"><strong>{note.title}</strong>{note.isPinned && <FontAwesomeIcon className="notes-card__pin" icon={faThumbtack} title="Anotação fixada" />}</div>
+                                            <p className={isExpanded ? "notes-card__content is-expanded" : "notes-card__content"}>{isExpanded ? note.content : getPreview(note.content) || "Sem conteúdo"}</p>
+                                            <div className="notes-card__meta"><span>{formatDate(note.happenedAt)}</span>{note.folder && <span><FontAwesomeIcon icon={faFolder} /> {note.folder.name}</span>}{note.references.length > 0 && <span title={`${note.references.length} registro(s) relacionado(s)`}><FontAwesomeIcon icon={faLink} /> {note.references.length} vínculo(s)</span>}</div>
+                                        </button>
+                                        <button className="notes-card__expand" type="button" aria-expanded={isExpanded} onClick={() => toggleNoteExpanded(note.id)}>{isExpanded ? "Recolher nota" : "Mostrar nota completa"}</button>
+                                    </article>
+                                );
+                            })}
                         </div>
                         {view !== "agenda" && (notesQuery.data?.pagination.totalPages ?? 0) > 1 && (
                             <nav className="notes-pagination" aria-label="Paginação das anotações">

@@ -33,13 +33,19 @@
 .notes-search{display:flex;align-items:center;gap:var(--spacing-2);width:min(20rem,48%);min-height:2.5rem;padding:0 var(--spacing-3);color:var(--color-text-muted);background:var(--color-background);border:1px solid var(--color-border);border-radius:var(--radius-md)}
 .notes-search input{width:100%;min-width:0;border:0;background:transparent;box-shadow:none!important;font-size:var(--font-size-sm)}
 .notes-search input:focus{outline:none}
-.notes-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-3);padding:var(--spacing-4)}
+.notes-list{display:flex;flex-direction:column;gap:var(--spacing-3);padding:var(--spacing-4)}
 .notes-list--agenda{display:flex;flex-direction:column;gap:0;padding:0}
 .notes-list--agenda .notes-card{min-height:0;border:0;border-bottom:1px solid var(--color-border);border-radius:0;background:transparent}
 .notes-list--agenda .notes-card:last-child{border-bottom:0}
 .notes-list--agenda .notes-card:hover{background:var(--color-surface-hover)}
-.notes-card{display:flex;flex-direction:column;min-width:0;min-height:9rem;padding:var(--spacing-4);color:var(--color-text);background:var(--color-surface-raised);border:1px solid var(--color-border);border-radius:var(--radius-md);text-align:left;transition:border-color var(--transition-fast),background var(--transition-fast)}
+.notes-card{display:flex;flex-direction:column;min-width:0;padding:var(--spacing-4);color:var(--color-text);background:var(--color-surface-raised);border:1px solid var(--color-border);border-radius:var(--radius-md);transition:border-color var(--transition-fast),background var(--transition-fast)}
+.notes-card__open{display:flex;flex-direction:column;min-width:0;width:100%;padding:0;color:inherit;background:transparent;text-align:left}
+.notes-card__open:focus-visible{outline:2px solid var(--color-primary-500);outline-offset:3px;border-radius:var(--radius-sm)}
+.notes-card__expand{align-self:flex-start;margin-top:var(--spacing-3);padding:var(--spacing-1) 0;color:var(--color-primary-300);background:transparent;font-size:var(--font-size-xs);font-weight:var(--font-weight-semibold)}
+.notes-card__expand:hover{text-decoration:underline}
+.notes-card__content.is-expanded{display:block;overflow:visible;-webkit-line-clamp:unset;white-space:pre-wrap;overflow-wrap:anywhere}
 .notes-card:hover{border-color:var(--color-primary-400);background:var(--color-surface-hover)}
+.notes-card.is-expanded{background:var(--color-surface)}
 .notes-card__top{display:flex;align-items:flex-start;gap:var(--spacing-2)}
 .notes-card__top strong{overflow:hidden;color:var(--color-text);font-size:var(--font-size-md);font-weight:var(--font-weight-semibold);text-overflow:ellipsis}
 .notes-card__pin{flex-shrink:0;margin-top:.2rem;color:var(--color-primary-300);font-size:var(--font-size-xs)}
@@ -69,7 +75,7 @@
 .notes-form-error{margin-bottom:var(--spacing-3);color:var(--color-danger);font-size:var(--font-size-sm)}
 .notes-editor__footer{display:flex;align-items:center;gap:var(--spacing-2);padding-top:var(--spacing-4);border-top:1px solid var(--color-border)}
 .notes-editor__footer>span{flex:1}
-@media(max-width:900px){.notes-content{width:min(100% - 2rem,78rem);padding:var(--spacing-8) 0}.notes-workspace{grid-template-columns:13rem minmax(0,1fr)}.notes-list{grid-template-columns:1fr}}
+@media(max-width:900px){.notes-content{width:min(100% - 2rem,78rem);padding:var(--spacing-8) 0}.notes-workspace{grid-template-columns:13rem minmax(0,1fr)}}
 @media(max-width:650px){.notes-content{width:calc(100% - 1.5rem);padding:var(--spacing-6) 0}.notes-heading{align-items:flex-start;flex-direction:column;gap:var(--spacing-4)}.notes-heading h1{font-size:var(--font-size-2xl)}.notes-workspace{grid-template-columns:1fr}.notes-sidebar{display:grid;grid-template-columns:1fr 1fr;gap:var(--spacing-1)}.notes-sidebar__section{grid-column:1/-1}.notes-list-toolbar{align-items:stretch;flex-direction:column}.notes-search{width:100%}.notes-editor{padding:var(--spacing-4)}.notes-editor__fields{grid-template-columns:1fr}.notes-editor__footer{flex-wrap:wrap}.notes-editor__footer>span{display:none}.notes-editor__footer button{flex:1}}
 
 .notes-folder-error { padding: var(--spacing-1) var(--spacing-3); color: var(--color-danger); font-size: var(--font-size-xs); line-height: var(--line-height-relaxed); }
@@ -276,3 +282,17 @@
 .notes-folder-form--edit{flex-wrap:wrap;width:100%}
 .notes-folder-form--edit button{padding:var(--spacing-1) var(--spacing-2)}
 @media(max-width:650px){.notes-folder-actions button{width:2rem;height:2rem}.notes-folder-row{gap:var(--spacing-1)}}
+
+/* Note list filters and expandable vertical cards */
+.notes-toolbar-actions{display:flex;align-items:center;gap:var(--spacing-2);width:min(26rem,60%)}
+.notes-toolbar-actions .notes-search{width:100%;flex:1}
+.notes-filter-toggle{display:inline-flex;align-items:center;gap:var(--spacing-2);min-height:2.5rem;padding:0 var(--spacing-3);color:var(--color-text-secondary);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);font-size:var(--font-size-sm);white-space:nowrap}
+.notes-filter-toggle span{display:grid;place-items:center;min-width:1.25rem;height:1.25rem;padding:0 var(--spacing-1);color:var(--color-primary-300);background:var(--color-info-bg);border-radius:999px;font-size:var(--font-size-xs)}
+.notes-filter-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-3);padding:var(--spacing-4);background:var(--color-background);border-bottom:1px solid var(--color-border)}
+.notes-filter-panel label{display:flex;flex-direction:column;gap:var(--spacing-1);min-width:0}
+.notes-filter-panel label span{color:var(--color-text-secondary);font-size:var(--font-size-xs);font-weight:var(--font-weight-medium)}
+.notes-filter-panel input,.notes-filter-panel select{width:100%;min-width:0;min-height:2.5rem;padding:0 var(--spacing-3);color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);font-size:var(--font-size-sm)}
+.notes-filter-panel>button{justify-self:start}
+.notes-filter-error{padding:var(--spacing-3) var(--spacing-4);color:var(--color-danger);font-size:var(--font-size-sm)}
+.notes-card__content{white-space:normal}
+@media(max-width:650px){.notes-toolbar-actions{width:100%;flex-direction:column;align-items:stretch}.notes-toolbar-actions .notes-search{width:100%}.notes-filter-toggle{justify-content:center}.notes-filter-panel{grid-template-columns:1fr}.notes-filter-panel>button{width:100%}}
