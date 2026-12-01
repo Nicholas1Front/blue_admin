@@ -416,7 +416,7 @@
     border-color: var(--color-danger);
 }
 
-.notes-card__action:disabled {
+.notes-page .notes-card__action:disabled {
     cursor: wait;
     opacity: .65;
 }
