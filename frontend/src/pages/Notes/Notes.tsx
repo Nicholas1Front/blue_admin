@@ -82,6 +82,10 @@ function getPreview(content: string) {
     return content.replace(/\s+/g, " ").trim();
 }
 
+function isNotificationActive(note: NoteRecord | null | undefined) {
+    return Boolean(note?.notification && new Date(note.notification.expiresAt).getTime() > Date.now());
+}
+
 function getReferenceTypeLabel(entityType: NoteReferenceEntityType) {
     const labels: Record<NoteReferenceEntityType, string> = {
         service: "Ordem de serviço",
@@ -424,7 +428,7 @@ export function Notes() {
         try {
             await updateNote.mutateAsync({
                 id: note.id,
-                data: { notifyUsers: !note.notification }
+                data: { notifyUsers: !isNotificationActive(note) }
             });
         } catch {
             setCardActionError("Não foi possível atualizar a notificação da anotação.");
@@ -610,12 +614,12 @@ export function Notes() {
                                         <button className="notes-card__open" type="button" onClick={() => openNote(note)} aria-label={`Editar anotação ${note.title}`}>
                                             <span className="notes-card__top"><strong>{note.title}</strong>{note.isPinned && <FontAwesomeIcon className="notes-card__pin" icon={faThumbtack} title="Anotação fixada" />}</span>
                                             <span className={isExpanded ? "notes-card__content is-expanded" : "notes-card__content"}>{isExpanded ? note.content : getPreview(note.content) || "Sem conteúdo"}</span>
-                                            <span className="notes-card__meta"><span>{formatDate(note.happenedAt)}</span>{note.folder && <span><FontAwesomeIcon icon={faFolder} /> {note.folder.name}</span>}{note.references.length > 0 && <span title={`${note.references.length} registro(s) relacionado(s)`}><FontAwesomeIcon icon={faLink} /> {note.references.length} vínculo(s)</span>}{note.notification && <span className="notes-card__notification"><FontAwesomeIcon icon={faBell} /> Notificação ativa</span>}</span>
+                                            <span className="notes-card__meta"><span>{formatDate(note.happenedAt)}</span>{note.folder && <span><FontAwesomeIcon icon={faFolder} /> {note.folder.name}</span>}{note.references.length > 0 && <span title={`${note.references.length} registro(s) relacionado(s)`}><FontAwesomeIcon icon={faLink} /> {note.references.length} vínculo(s)</span>}{isNotificationActive(note) && <span className="notes-card__notification"><FontAwesomeIcon icon={faBell} /> Notificação ativa</span>}</span>
                                         </button>
                                         <button className="notes-card__expand" type="button" aria-expanded={isExpanded} onClick={() => toggleNoteExpanded(note.id)}>{isExpanded ? "Recolher nota" : "Mostrar nota completa"}</button>
-                                        <div className="notes-card__actions" aria-label={`Ações da anotação ${note.title}`}>
+                                        <div className="notes-card__actions" role="group" aria-label={`Ações da anotação ${note.title}`}>
                                             <button className="notes-card__action notes-card__action--reference" type="button" onClick={() => handleOpenNoteReferences(note)}><FontAwesomeIcon icon={faLink} /> Referenciar</button>
-                                            <button className={note.notification ? "notes-card__action notes-card__action--notification is-active" : "notes-card__action notes-card__action--notification"} type="button" onClick={() => void handleToggleNoteNotification(note)} disabled={notificationPendingNoteId === note.id} aria-pressed={Boolean(note.notification)}>{notificationPendingNoteId === note.id ? "Atualizando…" : <><FontAwesomeIcon icon={faBell} /> {note.notification ? "Desativar notificação" : "Notificar"}</>}</button>
+                                            <button className={isNotificationActive(note) ? "notes-card__action notes-card__action--notification is-active" : "notes-card__action notes-card__action--notification"} type="button" onClick={() => void handleToggleNoteNotification(note)} disabled={notificationPendingNoteId === note.id} aria-pressed={isNotificationActive(note)} aria-busy={notificationPendingNoteId === note.id}>{notificationPendingNoteId === note.id ? "Atualizando…" : <><FontAwesomeIcon icon={faBell} /> {isNotificationActive(note) ? "Desativar notificação" : "Notificar"}</>}</button>
                                             <button className="notes-card__action notes-card__action--delete" type="button" onClick={() => { setCardDeleteTarget(note); setCardActionError(null); }}><FontAwesomeIcon icon={faTrashCan} /> Excluir</button>
                                         </div>
                                     </article>
@@ -783,7 +787,7 @@ export function Notes() {
 
                             <div hidden={referencePickerStage !== "closed"}>
                             <label className="notes-checkbox notes-notification-checkbox">
-                                <input type="checkbox" name="notifyUsers" defaultChecked={activeEditorNote?.notification != null} />
+                                <input type="checkbox" name="notifyUsers" defaultChecked={isNotificationActive(activeEditorNote)} />
                                 <span>
                                     <strong>Notificar a equipe sobre esta anotação</strong>
                                     <small>A notificação fica disponível no sino por 7 dias. Não é um lembrete agendado.</small>
