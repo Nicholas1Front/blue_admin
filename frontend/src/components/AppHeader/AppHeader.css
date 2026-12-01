@@ -94,3 +94,10 @@
 .app-header__notification-message{display:-webkit-box;overflow:hidden;color:var(--color-text-secondary);font-size:var(--font-size-sm);line-height:var(--line-height-relaxed);-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .app-header__notification-meta{color:var(--color-text-muted);font-size:var(--font-size-xs)}
 .app-header__notification-dot{flex-shrink:0;width:.5rem;height:.5rem;margin-top:.3rem;background:var(--color-primary-400);border-radius:50%}
+
+.app-header__notification-unread{display:inline-flex;align-items:center;gap:var(--spacing-1);color:var(--color-text-muted);font-size:var(--font-size-xs);font-weight:var(--font-weight-medium)}
+.app-header__notification-footer{display:flex;flex-direction:column;gap:var(--spacing-2);padding:var(--spacing-3) var(--spacing-4);border-top:1px solid var(--color-border)}
+.app-header__notification-footer>button{align-self:flex-start;color:var(--color-primary-300);font-size:var(--font-size-sm);font-weight:var(--font-weight-semibold)}
+.app-header__notification-pagination{display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-2);color:var(--color-text-muted);font-size:var(--font-size-xs)}
+.app-header__notification-pagination button{min-height:2rem;padding:0 var(--spacing-2);color:var(--color-text-secondary);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm)}
+.app-header__notification-pagination button:disabled{cursor:not-allowed;opacity:.4}

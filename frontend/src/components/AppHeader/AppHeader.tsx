@@ -24,10 +24,13 @@ export function AppHeader() {
     const navigate = useNavigate();
     const { user, logout } = useAuth();
     const [notificationsOpen, setNotificationsOpen] = useState(false);
-    const notificationsQuery = useNotifications({ page: 1, limit: 6 });
+    const [notificationPage, setNotificationPage] = useState(1);
+    const [notificationLimit, setNotificationLimit] = useState(6);
+    const notificationsQuery = useNotifications({ page: notificationPage, limit: notificationLimit });
     const { markRead, markAllRead } = useNotificationMutations();
     const notifications = notificationsQuery.data?.items ?? [];
     const unreadCount = notificationsQuery.data?.unreadCount ?? 0;
+    const notificationPagination = notificationsQuery.data?.pagination;
 
     function handleLogout() {
         logout();
@@ -146,7 +149,12 @@ export function AppHeader() {
                                         >
                                             <span className="app-header__notification-item-top">
                                                 <strong>{notification.title}</strong>
-                                                {!notification.isRead && <span className="app-header__notification-dot" />}
+                                                {!notification.isRead && (
+                                                    <span className="app-header__notification-unread">
+                                                        <span className="app-header__notification-dot" />
+                                                        <span>Não lida</span>
+                                                    </span>
+                                                )}
                                             </span>
                                             <span className="app-header__notification-message">{notification.message}</span>
                                             <span className="app-header__notification-meta">
@@ -155,6 +163,56 @@ export function AppHeader() {
                                         </button>
                                     ))}
                                 </div>
+                            )}
+
+                            {!notificationsQuery.isPending && !notificationsQuery.isError && notificationPagination && (
+                                <footer className="app-header__notification-footer">
+                                    {notificationLimit === 6 && notificationPagination.total > notifications.length && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setNotificationLimit(20);
+                                                setNotificationPage(1);
+                                            }}
+                                        >
+                                            Ver todas
+                                        </button>
+                                    )}
+                                    {notificationLimit > 6 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setNotificationLimit(6);
+                                                setNotificationPage(1);
+                                            }}
+                                        >
+                                            Ver menos
+                                        </button>
+                                    )}
+                                    {notificationLimit > 6 && notificationPagination.totalPages > 1 && (
+                                        <div className="app-header__notification-pagination" aria-label="Paginação das notificações">
+                                            <button
+                                                type="button"
+                                                disabled={notificationPage <= 1}
+                                                onClick={() => setNotificationPage(page => page - 1)}
+                                                aria-label="Notificações anteriores"
+                                            >
+                                                Anterior
+                                            </button>
+                                            <span aria-live="polite">
+                                                {notificationPage} / {notificationPagination.totalPages}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                disabled={notificationPage >= notificationPagination.totalPages}
+                                                onClick={() => setNotificationPage(page => page + 1)}
+                                                aria-label="Próximas notificações"
+                                            >
+                                                Próxima
+                                            </button>
+                                        </div>
+                                    )}
+                                </footer>
                             )}
                         </section>
                     )}
