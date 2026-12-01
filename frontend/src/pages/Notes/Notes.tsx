@@ -17,6 +17,7 @@ import {
 import { useSearchParams } from "react-router-dom";
 
 import { AppHeader } from "../../components/AppHeader/AppHeader";
+import { BackLink } from "../../components/BackLink/BackLink";
 import { useCategories } from "../../modules/financial";
 import { Modal } from "../../components/Modal/Modal";
 import {
@@ -315,6 +316,10 @@ export function Notes() {
         <main className="notes-page">
             <title>Anotações | Blue Admin</title>
             <AppHeader />
+
+            <nav className="page-back-row" aria-label="Navegação da página">
+                <BackLink to="/dashboard" label="Voltar ao painel principal" />
+            </nav>
 
             <div className="notes-content">
                 {linkedNoteId && linkedNoteQuery.isPending && <p className="notes-linked-note-state">Abrindo anotação…</p>}
