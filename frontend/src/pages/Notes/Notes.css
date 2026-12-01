@@ -339,3 +339,250 @@
  .notes-card{padding:var(--spacing-4)}
 }
 @media(max-width:380px){.notes-quick-nav{grid-template-columns:minmax(0,1fr)}.notes-quick-nav .notes-nav-item{min-height:2.75rem}}
+
+/* Card actions and consistent interaction states */
+.notes-card__notification {
+    color: var(--color-success);
+    font-weight: var(--font-weight-medium);
+}
+
+.notes-card__actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--spacing-2);
+    margin-top: var(--spacing-3);
+    padding-top: var(--spacing-3);
+    border-top: 1px solid var(--color-border);
+}
+
+.notes-card__action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-2);
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: var(--spacing-2) var(--spacing-3);
+    color: var(--color-text-secondary);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-normal);
+    text-align: center;
+    white-space: normal;
+    transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.notes-card__action:hover:not(:disabled) {
+    color: var(--color-text);
+    background: var(--color-surface-hover);
+    border-color: var(--color-border-strong);
+}
+
+.notes-card__action--reference {
+    color: var(--color-primary-300);
+}
+
+.notes-card__action--reference:hover:not(:disabled) {
+    color: var(--color-primary-200);
+    border-color: var(--color-primary-400);
+}
+
+.notes-card__action--notification {
+    color: var(--color-primary-300);
+}
+
+.notes-card__action--notification.is-active {
+    color: var(--color-success);
+    background: var(--color-success-bg);
+    border-color: color-mix(in srgb, var(--color-success) 40%, var(--color-border));
+}
+
+.notes-card__action--notification.is-active:hover:not(:disabled) {
+    color: var(--color-success);
+    background: color-mix(in srgb, var(--color-success-bg) 80%, var(--color-surface));
+    border-color: var(--color-success);
+}
+
+.notes-card__action--delete {
+    color: var(--color-danger);
+}
+
+.notes-card__action--delete:hover:not(:disabled) {
+    color: var(--color-danger);
+    background: var(--color-danger-bg);
+    border-color: var(--color-danger);
+}
+
+.notes-card__action:disabled {
+    cursor: wait;
+    opacity: .65;
+}
+
+.notes-card-action-error {
+    margin: var(--spacing-3) var(--spacing-5) 0;
+    padding: var(--spacing-3) var(--spacing-4);
+    color: var(--color-danger);
+    background: var(--color-danger-bg);
+    border: 1px solid color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-relaxed);
+}
+
+.notes-quick-nav .notes-nav-item.is-active,
+.notes-folder-row .notes-nav-item.is-active {
+    color: var(--color-primary-200);
+    background: var(--color-info-bg);
+    border-color: var(--color-primary-400);
+    box-shadow: inset 3px 0 0 var(--color-primary-500);
+}
+
+.notes-quick-nav .notes-nav-item.is-active > span:last-child:not(.notes-nav-item__label) {
+    color: var(--color-primary-200);
+    background: color-mix(in srgb, var(--color-primary-500) 18%, var(--color-surface));
+    border-color: color-mix(in srgb, var(--color-primary-400) 55%, var(--color-border));
+}
+
+.notes-folder-row:has(.notes-nav-item.is-active) {
+    background: color-mix(in srgb, var(--color-info-bg) 55%, var(--color-background));
+    border-color: var(--color-primary-400);
+}
+
+.notes-filter-toggle[aria-expanded="true"] {
+    color: var(--color-primary-200);
+    background: var(--color-info-bg);
+    border-color: var(--color-primary-400);
+}
+
+.notes-filter-panel input:focus-visible,
+.notes-filter-panel select:focus-visible,
+.notes-reference-filter input:focus-visible,
+.notes-reference-filter select:focus-visible,
+.notes-field input:focus-visible,
+.notes-field textarea:focus-visible,
+.notes-field select:focus-visible,
+.notes-folder-form input:focus-visible,
+.notes-agenda-controls input:focus-visible {
+    outline: 2px solid var(--color-primary-400);
+    outline-offset: 1px;
+    border-color: var(--color-primary-400);
+}
+
+.notes-page button:focus-visible,
+.notes-page a:focus-visible {
+    outline: 2px solid var(--color-primary-400);
+    outline-offset: 2px;
+}
+
+.notes-page button:disabled {
+    cursor: not-allowed;
+}
+
+.notes-card__expand:focus-visible {
+    outline: 2px solid var(--color-primary-400);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+.notes-card__meta .notes-card__notification {
+    color: var(--color-success);
+}
+
+.notes-notification-checkbox input {
+    margin-top: .2rem;
+}
+
+.notes-reference-result:focus-visible,
+.notes-reference-chip__open:focus-visible,
+.notes-nav-item:focus-visible {
+    outline: 2px solid var(--color-primary-400);
+    outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+    .notes-card__actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .notes-card__action--delete {
+        grid-column: 1 / -1;
+    }
+
+    .notes-quick-nav .notes-nav-item {
+        min-height: 3rem;
+    }
+}
+
+@media (max-width: 650px) {
+    .notes-card__actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .notes-card__action {
+        min-height: 2.75rem;
+        padding-inline: var(--spacing-2);
+    }
+
+    .notes-card__action--delete {
+        grid-column: 1 / -1;
+    }
+
+    .notes-card-action-error {
+        margin-inline: var(--spacing-3);
+    }
+
+    .notes-heading {
+        margin-bottom: var(--spacing-5);
+    }
+
+    .notes-list-toolbar {
+        padding: var(--spacing-4);
+    }
+
+    .notes-agenda-controls strong {
+        text-align: center;
+    }
+}
+
+@media (max-width: 420px) {
+    .notes-card__actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .notes-card__action--delete {
+        grid-column: auto;
+    }
+
+    .notes-card__action {
+        justify-content: flex-start;
+        padding-inline: var(--spacing-3);
+    }
+
+    .notes-card__meta {
+        gap: var(--spacing-2);
+    }
+
+    .notes-pagination {
+        flex-wrap: wrap;
+    }
+
+    .notes-pagination span {
+        flex: 1 1 100%;
+        text-align: center;
+        order: -1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .notes-card,
+    .notes-card__action,
+    .notes-primary-button,
+    .notes-secondary-button,
+    .notes-danger-button {
+        transition: none;
+    }
+}
+
