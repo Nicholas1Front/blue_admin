@@ -17,6 +17,7 @@ import {
 import { useSearchParams } from "react-router-dom";
 
 import { AppHeader } from "../../components/AppHeader/AppHeader";
+import { useCategories } from "../../modules/financial";
 import { Modal } from "../../components/Modal/Modal";
 import {
     useNotesHome,
@@ -32,15 +33,15 @@ import "./Notes.css";
 
 type NotesView = "all" | "agenda" | "pinned" | "unfiled" | "folder";
 
-type ReferenceSearchField = { key: keyof NoteReferenceSearchFilters; label: string; placeholder?: string; type?: "text" | "date" | "select"; options?: Array<{ value: string; label: string }>; };
+type ReferenceSearchField = { key: keyof NoteReferenceSearchFilters; label: string; placeholder?: string; type?: "text" | "date" | "number" | "select"; options?: Array<{ value: string; label: string }>; };
 function getReferenceSearchFields(entityType: NoteReferenceSearchEntityType): ReferenceSearchField[] {
  switch(entityType) {
  case "client": return [{key:"clientName",label:"Nome",placeholder:"Nome do cliente"},{key:"clientDocument",label:"CPF/CNPJ",placeholder:"Documento"},{key:"clientAddress",label:"Endereço",placeholder:"Endereço"}];
- case "equipament": return [{key:"equipamentType",label:"Tipo",placeholder:"Tipo de equipamento"},{key:"equipamentBrand",label:"Marca",placeholder:"Marca"},{key:"equipamentModel",label:"Modelo",placeholder:"Modelo"},{key:"equipamentIdentification",label:"Identificação",placeholder:"Identificação principal ou adicional"}];
+ case "equipament": return [{key:"equipamentClientName",label:"Cliente",placeholder:"Nome do cliente"},{key:"equipamentClientDocument",label:"Documento do cliente",placeholder:"CPF/CNPJ"},{key:"equipamentType",label:"Tipo",placeholder:"Tipo de equipamento"},{key:"equipamentBrand",label:"Marca",placeholder:"Marca"},{key:"equipamentModel",label:"Modelo",placeholder:"Modelo"},{key:"equipamentIdentification",label:"Identificação",placeholder:"Identificação principal ou adicional"}];
  case "service": return [{key:"serviceId",label:"ID da ordem",placeholder:"ID completo da ordem"},{key:"serviceClientName",label:"Cliente",placeholder:"Nome do cliente"},{key:"serviceClientDocument",label:"Documento do cliente",placeholder:"CPF/CNPJ"},{key:"serviceEquipament",label:"Equipamento",placeholder:"Marca, modelo ou identificação"},{key:"serviceStatus",label:"Status",type:"select",options:[{value:"",label:"Todos os status"},{value:"pendente",label:"Pendente"},{value:"aguardando_resposta_cliente",label:"Aguardando resposta do cliente"},{value:"cancelado",label:"Cancelado"},{value:"aguardando_peças",label:"Aguardando peças"},{value:"em_execução",label:"Em execução"},{value:"finalizado",label:"Finalizado"},{value:"equipamento_saiu",label:"Equipamento saiu"},{value:"aguardando_pagamento",label:"Aguardando pagamento"},{value:"pagamento_atrasado",label:"Pagamento atrasado"},{value:"pagamento_recebido",label:"Pagamento recebido"}]},{key:"serviceEntryDateFrom",label:"Entrada a partir de",type:"date"},{key:"serviceEntryDateTo",label:"Entrada até",type:"date"}];
- case "budget": return [{key:"budgetId",label:"ID do orçamento",placeholder:"ID completo do orçamento"},{key:"budgetClientName",label:"Cliente",placeholder:"Nome do cliente"},{key:"budgetClientDocument",label:"Documento do cliente",placeholder:"CPF/CNPJ"},{key:"budgetEquipament",label:"Equipamento",placeholder:"Marca, modelo ou identificação"},{key:"budgetStatus",label:"Status",type:"select",options:[{value:"",label:"Todos os status"},{value:"rascunho",label:"Rascunho"},{value:"enviado",label:"Enviado"},{value:"aprovado",label:"Aprovado"},{value:"rejeitado",label:"Rejeitado"},{value:"expirado",label:"Expirado"},{value:"cancelado",label:"Cancelado"}]}];
+ case "budget": return [{key:"budgetId",label:"ID do orçamento",placeholder:"ID completo do orçamento"},{key:"budgetClientName",label:"Cliente",placeholder:"Nome do cliente"},{key:"budgetClientDocument",label:"Documento do cliente",placeholder:"CPF/CNPJ"},{key:"budgetEquipament",label:"Equipamento",placeholder:"Marca, modelo ou identificação"},{key:"budgetStatus",label:"Status",type:"select",options:[{value:"",label:"Todos os status"},{value:"rascunho",label:"Rascunho"},{value:"enviado",label:"Enviado"},{value:"aprovado",label:"Aprovado"},{value:"rejeitado",label:"Rejeitado"},{value:"expirado",label:"Expirado"},{value:"cancelado",label:"Cancelado"}]},{key:"budgetTotalAmountMin",label:"Valor total mínimo",type:"number"},{key:"budgetTotalAmountMax",label:"Valor total máximo",type:"number"},{key:"budgetFinalAmountMin",label:"Valor final mínimo",type:"number"},{key:"budgetFinalAmountMax",label:"Valor final máximo",type:"number"},{key:"budgetItemTitle",label:"Item",placeholder:"Nome do item"},{key:"budgetItemDescription",label:"Descrição do item",placeholder:"Descrição"},{key:"budgetItemCategoryName",label:"Categoria do item",placeholder:"Nome da categoria"},{key:"budgetItemQuantityMin",label:"Quantidade mínima do item",type:"number"},{key:"budgetItemQuantityMax",label:"Quantidade máxima do item",type:"number"},{key:"budgetItemUnitValueMin",label:"Valor unitário mínimo",type:"number"},{key:"budgetItemUnitValueMax",label:"Valor unitário máximo",type:"number"},{key:"budgetItemTotalAmountMin",label:"Valor do item mínimo",type:"number"},{key:"budgetItemTotalAmountMax",label:"Valor do item máximo",type:"number"}];
  case "vehicle": return [{key:"vehicleTitle",label:"Veículo",placeholder:"Nome/título do veículo"},{key:"vehiclePlate",label:"Placa",placeholder:"Placa"},{key:"vehicleRenavam",label:"RENAVAM",placeholder:"RENAVAM"}];
- case "financial_transaction": return [{key:"transactionDescription",label:"Descrição",placeholder:"Descrição do lançamento"},{key:"transactionType",label:"Tipo",type:"select",options:[{value:"",label:"Todos os tipos"},{value:"income",label:"Receita"},{value:"expense",label:"Despesa"}]},{key:"transactionDate",label:"Data de referência",type:"date"}];
+ case "financial_transaction": return [{key:"transactionDescription",label:"Descrição",placeholder:"Descrição do lançamento"},{key:"transactionType",label:"Tipo",type:"select",options:[{value:"",label:"Todos os tipos"},{value:"income",label:"Receita"},{value:"expense",label:"Despesa"}]},{key:"transactionCategoryId",label:"Categoria",type:"select",options:[{value:"",label:"Todas as categorias"}]},{key:"transactionValue",label:"Valor exato",type:"number"},{key:"transactionDate",label:"Data de referência",type:"date"}];
  }
 }
 
@@ -132,7 +133,21 @@ export function Notes() {
     const [formError, setFormError] = useState<string | null>(null);
 
     const referenceSearchQuery = useNoteReferenceSearch(referenceType, submittedReferenceFilters, referencePickerStage === "search");
-    const referenceSearchFields = getReferenceSearchFields(referenceType);
+    const transactionCategoriesQuery = useCategories();
+    const referenceSearchFields = getReferenceSearchFields(referenceType).map(field =>
+        field.key === "transactionCategoryId"
+            ? {
+                ...field,
+                options: [
+                    { value: "", label: "Todas as categorias" },
+                    ...(transactionCategoriesQuery.data ?? []).map(category => ({
+                        value: category.id,
+                        label: category.name
+                    }))
+                ]
+            }
+            : field
+    );
     const hasSubmittedReferenceFilters = Object.values(submittedReferenceFilters).some(value => value !== undefined && value !== "");
 
     const filters = useMemo(() => ({
@@ -525,7 +540,7 @@ export function Notes() {
                                                         <span>{field.label}</span>
                                                         {field.type === "select" ? <select value={referenceFilters[field.key] ?? ""} onChange={event => setReferenceFilters(current => ({...current,[field.key]:event.target.value || undefined}))}>
                                                             {field.options?.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                                                        </select> : <input type={field.type ?? "text"} value={referenceFilters[field.key] ?? ""} placeholder={field.placeholder} onChange={event => setReferenceFilters(current => ({...current,[field.key]:event.target.value || undefined}))} onKeyDown={event => { if(event.key==="Enter"){event.preventDefault();setSubmittedReferenceFilters({...referenceFilters});} }} />}
+                                                        </select> : <input type={field.type ?? "text"} min={field.type === "number" ? "0" : undefined} step={field.type === "number" ? "any" : undefined} value={referenceFilters[field.key] ?? ""} placeholder={field.placeholder} onChange={event => setReferenceFilters(current => ({...current,[field.key]:event.target.value || undefined}))} onKeyDown={event => { if(event.key==="Enter"){event.preventDefault();setSubmittedReferenceFilters({...referenceFilters});} }} />}
                                                     </label>)}
                                                 </div>
                                                 <div className="notes-reference-search-actions">

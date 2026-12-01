@@ -17,6 +17,8 @@ export interface NoteReferenceSearchFilters {
     equipamentBrand?: string;
     equipamentModel?: string;
     equipamentIdentification?: string;
+    equipamentClientName?: string;
+    equipamentClientDocument?: string;
     serviceId?: string;
     serviceClientName?: string;
     serviceClientDocument?: string;
@@ -29,11 +31,26 @@ export interface NoteReferenceSearchFilters {
     budgetClientDocument?: string;
     budgetEquipament?: string;
     budgetStatus?: string;
+    budgetTotalAmountMin?: string;
+    budgetTotalAmountMax?: string;
+    budgetFinalAmountMin?: string;
+    budgetFinalAmountMax?: string;
+    budgetItemTitle?: string;
+    budgetItemDescription?: string;
+    budgetItemCategoryName?: string;
+    budgetItemQuantityMin?: string;
+    budgetItemQuantityMax?: string;
+    budgetItemUnitValueMin?: string;
+    budgetItemUnitValueMax?: string;
+    budgetItemTotalAmountMin?: string;
+    budgetItemTotalAmountMax?: string;
     vehicleTitle?: string;
     vehiclePlate?: string;
     vehicleRenavam?: string;
     transactionDescription?: string;
     transactionType?: string;
+    transactionCategoryId?: string;
+    transactionValue?: string;
     transactionDate?: string;
 }
 

@@ -51,17 +51,32 @@ export async function searchNoteReferenceOptions(
                 brand: filters.equipamentBrand,
                 model: filters.equipamentModel
             };
-            const equipaments = filters.equipamentIdentification
-                ? await Promise.all([
-                    findEquipaments({ ...sharedFilters, mainIdentification: filters.equipamentIdentification }),
-                    findEquipaments({ ...sharedFilters, additionalIdentification: filters.equipamentIdentification })
-                ]).then(results => results.flat())
-                : await findEquipaments(sharedFilters);
+            const clientSearchActive = Boolean(filters.equipamentClientName || filters.equipamentClientDocument);
+            const clients = clientSearchActive
+                ? await findClients({
+                    name: filters.equipamentClientName,
+                    document: filters.equipamentClientDocument
+                })
+                : [];
+            const clientIds = clientSearchActive ? clients.map(client => client.id) : [undefined];
+            const identificationFilters = filters.equipamentIdentification
+                ? ["mainIdentification", "additionalIdentification"] as const
+                : [undefined];
+            const equipamentSearches = clientIds.flatMap(clientId =>
+                identificationFilters.map(identification => findEquipaments({
+                    ...sharedFilters,
+                    ...(clientId ? { clientId } : {}),
+                    ...(identification === "mainIdentification" ? { mainIdentification: filters.equipamentIdentification } : {}),
+                    ...(identification === "additionalIdentification" ? { additionalIdentification: filters.equipamentIdentification } : {})
+                }))
+            );
+            const equipaments = (await Promise.all(equipamentSearches)).flat();
+            const clientNames = new Map(clients.map(client => [client.id, client.name]));
             return uniqueOptions(equipaments.map(equipament => ({
                 entityType,
                 entityId: equipament.id,
                 title: equipamentTitle(equipament.brand, equipament.model) || equipament.type,
-                subtitle: [equipament.type, equipament.mainIdentification, equipament.clientId].filter(Boolean).join(" · ")
+                subtitle: [equipament.type, equipament.mainIdentification, clientNames.get(equipament.clientId)].filter(Boolean).join(" · ")
             })));
         }
         case "service": {
@@ -90,6 +105,19 @@ export async function searchNoteReferenceOptions(
                 clientDocument: filters.budgetClientDocument,
                 equipamentSearch: filters.budgetEquipament,
                 status: filters.budgetStatus as never,
+                totalAmountMin: filters.budgetTotalAmountMin ? Number(filters.budgetTotalAmountMin) : undefined,
+                totalAmountMax: filters.budgetTotalAmountMax ? Number(filters.budgetTotalAmountMax) : undefined,
+                finalAmountMin: filters.budgetFinalAmountMin ? Number(filters.budgetFinalAmountMin) : undefined,
+                finalAmountMax: filters.budgetFinalAmountMax ? Number(filters.budgetFinalAmountMax) : undefined,
+                itemTitle: filters.budgetItemTitle,
+                itemDescription: filters.budgetItemDescription,
+                itemCategoryName: filters.budgetItemCategoryName,
+                itemQuantityMin: filters.budgetItemQuantityMin ? Number(filters.budgetItemQuantityMin) : undefined,
+                itemQuantityMax: filters.budgetItemQuantityMax ? Number(filters.budgetItemQuantityMax) : undefined,
+                itemUnitValueMin: filters.budgetItemUnitValueMin ? Number(filters.budgetItemUnitValueMin) : undefined,
+                itemUnitValueMax: filters.budgetItemUnitValueMax ? Number(filters.budgetItemUnitValueMax) : undefined,
+                itemTotalAmountMin: filters.budgetItemTotalAmountMin ? Number(filters.budgetItemTotalAmountMin) : undefined,
+                itemTotalAmountMax: filters.budgetItemTotalAmountMax ? Number(filters.budgetItemTotalAmountMax) : undefined,
                 page: 1,
                 limit: maxResults
             });
@@ -118,6 +146,8 @@ export async function searchNoteReferenceOptions(
         case "financial_transaction": {
             const transactions = await findTransactionsByFilters({
                 description: filters.transactionDescription,
+                categoryId: filters.transactionCategoryId,
+                value: filters.transactionValue ? Number(filters.transactionValue) : undefined,
                 type: filters.transactionType as never,
                 referenceDate: filters.transactionDate
             });
