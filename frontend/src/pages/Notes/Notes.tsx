@@ -14,7 +14,7 @@ import {
     faXmark
 } from "@fortawesome/free-solid-svg-icons";
 
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { AppHeader } from "../../components/AppHeader/AppHeader";
 import { BackLink } from "../../components/BackLink/BackLink";
@@ -93,6 +93,19 @@ function getReferenceTypeLabel(entityType: NoteReferenceEntityType) {
     return labels[entityType];
 }
 
+function getReferenceDetailPath(reference: NoteReferenceOption): string | null {
+    switch (reference.entityType) {
+        case "service":
+            return `/services/${encodeURIComponent(reference.entityId)}`;
+        case "budget":
+            return `/budgets/${encodeURIComponent(reference.entityId)}`;
+        case "vehicle":
+            return `/vehicles/${encodeURIComponent(reference.entityId)}`;
+        default:
+            return null;
+    }
+}
+
 function getExistingReferenceOption(reference: NoteRecord["references"][number]): NoteReferenceOption {
     const entityType = reference.entityType;
     return {
@@ -104,6 +117,7 @@ function getExistingReferenceOption(reference: NoteRecord["references"][number])
 }
 
 export function Notes() {
+    const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const linkedNoteId = searchParams.get("noteId") ?? undefined;
     const linkedNoteQuery = useNoteById(linkedNoteId);
@@ -132,6 +146,7 @@ export function Notes() {
     const [folderName, setFolderName] = useState("");
     const [folderError, setFolderError] = useState<string | null>(null);
     const [formError, setFormError] = useState<string | null>(null);
+    const [referenceNavigationMessage, setReferenceNavigationMessage] = useState<string | null>(null);
 
     const referenceSearchQuery = useNoteReferenceSearch(referenceType, submittedReferenceFilters, referencePickerStage === "search");
     const transactionCategoriesQuery = useCategories();
@@ -198,6 +213,7 @@ export function Notes() {
         setSelectedReferences([]);
         setDeleteConfirmationOpen(false);
         setLinkedReferenceOverride(null);
+        setReferenceNavigationMessage(null);
         setReferencePickerStage("closed");
         setReferenceFilters({});
         setSubmittedReferenceFilters({});
@@ -218,6 +234,7 @@ export function Notes() {
         setNewNoteDate(view === "agenda" ? selectedDate : getLocalDateInputValue());
         setNewNoteFolderId(view === "folder" ? selectedFolderId : null);
         setSelectedReferences([]);
+        setReferenceNavigationMessage(null);
         setReferencePickerStage("closed");
         setReferenceFilters({});
         setSubmittedReferenceFilters({});
@@ -229,11 +246,25 @@ export function Notes() {
         clearLinkedNoteId();
         setEditorNote(note);
         setSelectedReferences(note.references.map(getExistingReferenceOption));
+        setReferenceNavigationMessage(null);
         setReferencePickerStage("closed");
         setReferenceFilters({});
         setSubmittedReferenceFilters({});
         setFormError(null);
         setEditorOpen(true);
+    }
+
+    function handleOpenReference(reference: NoteReferenceOption) {
+        const detailPath = getReferenceDetailPath(reference);
+        if (!detailPath) {
+            setReferenceNavigationMessage(
+                "Este registro ainda não possui uma página de detalhes navegável. A anotação continua aberta."
+            );
+            return;
+        }
+
+        setReferenceNavigationMessage(null);
+        navigate(detailPath);
     }
 
     async function handleSaveNote(event: FormEvent<HTMLFormElement>) {
@@ -514,10 +545,12 @@ export function Notes() {
                                             <div className="notes-reference-selected">
                                                 {activeNoteReferences.map(reference => <span className="notes-reference-chip" key={`${reference.entityType}:${reference.entityId}`}>
                                                     <span><strong>{reference.title}</strong><small>{getReferenceTypeLabel(reference.entityType)}</small></span>
+                                                    <button className="notes-reference-chip__open" type="button" onClick={() => handleOpenReference(reference)} aria-label={`Abrir ${reference.title}`}>Abrir</button>
                                                     <button type="button" aria-label={`Remover vínculo ${reference.title}`} onClick={() => updateActiveReferences(activeNoteReferences.filter(item => item.entityType !== reference.entityType || item.entityId !== reference.entityId))}><FontAwesomeIcon icon={faXmark} /></button>
                                                 </span>)}
                                             </div>
                                         ) : <p className="notes-reference-empty">Nenhum registro relacionado.</p>}
+                                        {referenceNavigationMessage && <p className="notes-reference-navigation-message" role="status" aria-live="polite">{referenceNavigationMessage}</p>}
                                     </>
                                 ) : (
                                     <div className="notes-reference-picker">
