@@ -444,18 +444,19 @@ export function Notes() {
 
                 <div className="notes-workspace">
                     <aside className="notes-sidebar" aria-label="Organizar anotações">
+                        <div className="notes-sidebar__section-heading notes-sidebar__navigation-heading"><span>Navegação</span></div>
                         <section className="notes-quick-nav" aria-label="Atalhos de anotações">
-                            <button className={view === "all" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("all"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
+                            <button className={view === "all" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" aria-pressed={view === "all"} onClick={() => { setView("all"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
                                 <FontAwesomeIcon icon={faNoteSticky} /> <span className="notes-nav-item__label">Todas as anotações</span>
                                 <span>{homeQuery.data?.totalNotes ?? "—"}</span>
                             </button>
-                            <button className={view === "agenda" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("agenda"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
+                            <button className={view === "agenda" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" aria-pressed={view === "agenda"} onClick={() => { setView("agenda"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
                                 <FontAwesomeIcon icon={faCalendarDays} /> <span className="notes-nav-item__label">Agenda</span>
                             </button>
-                            <button className={view === "pinned" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("pinned"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
+                            <button className={view === "pinned" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" aria-pressed={view === "pinned"} onClick={() => { setView("pinned"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
                                 <FontAwesomeIcon icon={faThumbtack} /> <span className="notes-nav-item__label">Fixadas</span>
                             </button>
-                            <button className={view === "unfiled" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("unfiled"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
+                            <button className={view === "unfiled" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" aria-pressed={view === "unfiled"} onClick={() => { setView("unfiled"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
                                 <FontAwesomeIcon icon={faFolderOpen} /> <span className="notes-nav-item__label">Sem pasta</span>
                                 <span>{homeQuery.data?.notesWithoutFolder ?? "—"}</span>
                             </button>
@@ -487,7 +488,7 @@ export function Notes() {
                                         </form>
                                     ) : (
                                         <>
-                                            <button className={view === "folder" && selectedFolderId === folder.id ? "notes-nav-item is-active" : "notes-nav-item"} type="button" onClick={() => { setView("folder"); setSelectedFolderId(folder.id); setSelectedNotesPage(1); }}>
+                                            <button className={view === "folder" && selectedFolderId === folder.id ? "notes-nav-item is-active" : "notes-nav-item"} type="button" aria-pressed={view === "folder" && selectedFolderId === folder.id} onClick={() => { setView("folder"); setSelectedFolderId(folder.id); setSelectedNotesPage(1); }}>
                                                 <FontAwesomeIcon icon={faFolder} /> <span className="notes-nav-item__name">{folder.name}</span><span>{folder._count.notes}</span>
                                             </button>
                                             <div className="notes-folder-actions">
