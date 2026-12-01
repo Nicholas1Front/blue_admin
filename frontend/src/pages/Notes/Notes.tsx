@@ -12,7 +12,8 @@ import {
     faTrashCan,
     faLink,
     faMagnifyingGlass,
-    faXmark
+    faXmark,
+    faBell
 } from "@fortawesome/free-solid-svg-icons";
 
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -149,6 +150,9 @@ export function Notes() {
     const [editorNote, setEditorNote] = useState<NoteRecord | null>(null);
     const [editorOpen, setEditorOpen] = useState(false);
     const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
+    const [cardDeleteTarget, setCardDeleteTarget] = useState<NoteRecord | null>(null);
+    const [cardActionError, setCardActionError] = useState<string | null>(null);
+    const [notificationPendingNoteId, setNotificationPendingNoteId] = useState<string | null>(null);
     const [folderFormOpen, setFolderFormOpen] = useState(false);
     const [folderName, setFolderName] = useState("");
     const [folderSearch, setFolderSearch] = useState("");
@@ -393,6 +397,47 @@ export function Notes() {
         }
     }
 
+    async function handleDeleteCardNote() {
+        if (!cardDeleteTarget) return;
+
+        const shouldMoveAgendaPageBack = view === "agenda"
+            && selectedDatePage > 1
+            && (dayQuery.data?.items.length ?? 0) === 1;
+        const shouldMoveNotesPageBack = view !== "agenda"
+            && selectedNotesPage > 1
+            && (notesQuery.data?.items.length ?? 0) === 1;
+
+        try {
+            await removeNote.mutateAsync(cardDeleteTarget.id);
+            if (shouldMoveAgendaPageBack) setSelectedDatePage(page => page - 1);
+            else if (shouldMoveNotesPageBack) setSelectedNotesPage(page => page - 1);
+            setCardDeleteTarget(null);
+            setCardActionError(null);
+        } catch {
+            setCardActionError("Não foi possível excluir a anotação. Tente novamente.");
+        }
+    }
+
+    async function handleToggleNoteNotification(note: NoteRecord) {
+        setNotificationPendingNoteId(note.id);
+        setCardActionError(null);
+        try {
+            await updateNote.mutateAsync({
+                id: note.id,
+                data: { notifyUsers: !note.notification }
+            });
+        } catch {
+            setCardActionError("Não foi possível atualizar a notificação da anotação.");
+        } finally {
+            setNotificationPendingNoteId(null);
+        }
+    }
+
+    function handleOpenNoteReferences(note: NoteRecord) {
+        openNote(note);
+        setReferencePickerStage("types");
+    }
+
     async function handleDeleteNote() {
         if (!activeEditorNote) return;
 
@@ -556,6 +601,7 @@ export function Notes() {
                                 {!hasNoteSearchCriteria && <button className="notes-primary-button" type="button" onClick={openNewNote}><FontAwesomeIcon icon={faPlus} /> Criar anotação</button>}
                             </div>
                         )}
+                        {cardActionError && !cardDeleteTarget && <p className="notes-card-action-error" role="alert">{cardActionError}</p>}
                         <div className={view === "agenda" ? "notes-list notes-list--agenda" : "notes-list"}>
                             {notes.map(note => {
                                 const isExpanded = expandedNoteIds.has(note.id);
@@ -564,9 +610,14 @@ export function Notes() {
                                         <button className="notes-card__open" type="button" onClick={() => openNote(note)} aria-label={`Editar anotação ${note.title}`}>
                                             <span className="notes-card__top"><strong>{note.title}</strong>{note.isPinned && <FontAwesomeIcon className="notes-card__pin" icon={faThumbtack} title="Anotação fixada" />}</span>
                                             <span className={isExpanded ? "notes-card__content is-expanded" : "notes-card__content"}>{isExpanded ? note.content : getPreview(note.content) || "Sem conteúdo"}</span>
-                                            <span className="notes-card__meta"><span>{formatDate(note.happenedAt)}</span>{note.folder && <span><FontAwesomeIcon icon={faFolder} /> {note.folder.name}</span>}{note.references.length > 0 && <span title={`${note.references.length} registro(s) relacionado(s)`}><FontAwesomeIcon icon={faLink} /> {note.references.length} vínculo(s)</span>}</span>
+                                            <span className="notes-card__meta"><span>{formatDate(note.happenedAt)}</span>{note.folder && <span><FontAwesomeIcon icon={faFolder} /> {note.folder.name}</span>}{note.references.length > 0 && <span title={`${note.references.length} registro(s) relacionado(s)`}><FontAwesomeIcon icon={faLink} /> {note.references.length} vínculo(s)</span>}{note.notification && <span className="notes-card__notification"><FontAwesomeIcon icon={faBell} /> Notificação ativa</span>}</span>
                                         </button>
                                         <button className="notes-card__expand" type="button" aria-expanded={isExpanded} onClick={() => toggleNoteExpanded(note.id)}>{isExpanded ? "Recolher nota" : "Mostrar nota completa"}</button>
+                                        <div className="notes-card__actions" aria-label={`Ações da anotação ${note.title}`}>
+                                            <button className="notes-card__action notes-card__action--reference" type="button" onClick={() => handleOpenNoteReferences(note)}><FontAwesomeIcon icon={faLink} /> Referenciar</button>
+                                            <button className={note.notification ? "notes-card__action notes-card__action--notification is-active" : "notes-card__action notes-card__action--notification"} type="button" onClick={() => void handleToggleNoteNotification(note)} disabled={notificationPendingNoteId === note.id} aria-pressed={Boolean(note.notification)}>{notificationPendingNoteId === note.id ? "Atualizando…" : <><FontAwesomeIcon icon={faBell} /> {note.notification ? "Desativar notificação" : "Notificar"}</>}</button>
+                                            <button className="notes-card__action notes-card__action--delete" type="button" onClick={() => { setCardDeleteTarget(note); setCardActionError(null); }}><FontAwesomeIcon icon={faTrashCan} /> Excluir</button>
+                                        </div>
                                     </article>
                                 );
                             })}
@@ -588,6 +639,19 @@ export function Notes() {
                     </section>
                 </div>
             </div>
+
+            {cardDeleteTarget && (
+                <Modal isOpen={Boolean(cardDeleteTarget)} title="Excluir anotação" onClose={() => { if (!removeNote.isPending) { setCardDeleteTarget(null); setCardActionError(null); } }} size="default">
+                    <div className="notes-delete-confirmation">
+                        <div className="notes-delete-confirmation__warning"><FontAwesomeIcon icon={faTrashCan} /><div><strong>Excluir esta anotação?</strong><p>“{cardDeleteTarget.title}” será excluída permanentemente. Esta ação não pode ser desfeita.</p></div></div>
+                        {cardActionError && <p className="notes-form-error" role="alert">{cardActionError}</p>}
+                        <div className="notes-delete-confirmation__actions">
+                            <button className="notes-secondary-button" type="button" onClick={() => { setCardDeleteTarget(null); setCardActionError(null); }} disabled={removeNote.isPending}>Cancelar</button>
+                            <button className="notes-danger-button" type="button" onClick={() => void handleDeleteCardNote()} disabled={removeNote.isPending}><FontAwesomeIcon icon={faTrashCan} /> {removeNote.isPending ? "Excluindo…" : "Excluir anotação"}</button>
+                        </div>
+                    </div>
+                </Modal>
+            )}
 
             {deleteFolderTarget && (
                 <Modal isOpen={Boolean(deleteFolderTarget)} title="Excluir pasta" onClose={() => setDeleteFolderTarget(null)} size="default">
