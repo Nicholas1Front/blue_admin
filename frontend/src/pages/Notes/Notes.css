@@ -202,3 +202,63 @@
         flex: 1;
     }
 }
+
+/* Keyboard focus for the custom search wrapper */
+.notes-search:focus-within {
+    border-color: var(--color-primary-500);
+    box-shadow: 0 0 0 3px rgb(11 116 229 / 0.2);
+}
+
+.notes-search input:focus {
+    box-shadow: none !important;
+}
+
+/* Keep the notes workspace comfortable at narrow widths */
+@media (max-width: 650px) {
+    .notes-sidebar {
+        min-width: 0;
+    }
+
+    .notes-nav-item {
+        min-width: 0;
+        gap: var(--spacing-2);
+        padding-inline: var(--spacing-2);
+    }
+
+    .notes-heading .notes-primary-button {
+        width: 100%;
+    }
+
+    .notes-editor__footer button {
+        min-width: 0;
+        white-space: normal;
+    }
+
+    .notes-reference-picker__top {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        padding: var(--spacing-2) 0;
+        background: var(--color-surface);
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .notes-reference-results {
+        max-height: 35dvh;
+        overscroll-behavior: contain;
+    }
+}
+
+@media (max-width: 420px) {
+    .notes-sidebar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .notes-nav-item {
+        min-height: 2.75rem;
+    }
+
+    .notes-editor__footer {
+        gap: var(--spacing-2);
+    }
+}
