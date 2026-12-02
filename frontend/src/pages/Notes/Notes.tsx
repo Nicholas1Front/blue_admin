@@ -494,6 +494,7 @@ export function Notes() {
                 <div className="notes-workspace">
                     <aside className="notes-sidebar" aria-label="Organizar anotações">
                         <div className="notes-sidebar__section-heading notes-sidebar__navigation-heading"><span>Navegação</span></div>
+                        {homeQuery.isError && <p className="notes-home-error" role="alert">Não foi possível carregar pastas e contadores. <button type="button" onClick={() => void homeQuery.refetch()}>Tentar novamente</button></p>}
                         <section className="notes-quick-nav" aria-label="Atalhos de anotações">
                             <button className={view === "all" ? "notes-nav-item is-active" : "notes-nav-item"} type="button" aria-pressed={view === "all"} onClick={() => { setView("all"); setSelectedFolderId(null); setSelectedNotesPage(1); }}>
                                 <FontAwesomeIcon icon={faNoteSticky} /> <span className="notes-nav-item__label">Todas as anotações</span>
@@ -619,7 +620,7 @@ export function Notes() {
                                         <button className="notes-card__expand" type="button" aria-expanded={isExpanded} onClick={() => toggleNoteExpanded(note.id)}>{isExpanded ? "Recolher nota" : "Mostrar nota completa"}</button>
                                         <div className="notes-card__actions" role="group" aria-label={`Ações da anotação ${note.title}`}>
                                             <button className="notes-card__action notes-card__action--reference" type="button" onClick={() => handleOpenNoteReferences(note)}><FontAwesomeIcon icon={faLink} /> Referenciar</button>
-                                            <button className={isNotificationActive(note) ? "notes-card__action notes-card__action--notification is-active" : "notes-card__action notes-card__action--notification"} type="button" onClick={() => void handleToggleNoteNotification(note)} disabled={notificationPendingNoteId === note.id} aria-pressed={isNotificationActive(note)} aria-busy={notificationPendingNoteId === note.id}>{notificationPendingNoteId === note.id ? "Atualizando…" : <><FontAwesomeIcon icon={faBell} /> {isNotificationActive(note) ? "Desativar notificação" : "Notificar"}</>}</button>
+                                            <button className={isNotificationActive(note) ? "notes-card__action notes-card__action--notification is-active" : "notes-card__action notes-card__action--notification"} type="button" onClick={() => void handleToggleNoteNotification(note)} disabled={notificationPendingNoteId === note.id || updateNote.isPending} aria-pressed={isNotificationActive(note)} aria-busy={notificationPendingNoteId === note.id}>{notificationPendingNoteId === note.id ? "Atualizando…" : <><FontAwesomeIcon icon={faBell} /> {isNotificationActive(note) ? "Desativar notificação" : "Notificar"}</>}</button>
                                             <button className="notes-card__action notes-card__action--delete" type="button" onClick={() => { setCardDeleteTarget(note); setCardActionError(null); }}><FontAwesomeIcon icon={faTrashCan} /> Excluir</button>
                                         </div>
                                     </article>
