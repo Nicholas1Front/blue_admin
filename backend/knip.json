@@ -5,9 +5,8 @@
     "prisma.config.ts"
   ],
   "project": [
-    "src/**/*.ts",
-    "prisma.config.ts",
-    "!src/generated/prisma/**",
-    "!dist/**"
+    "**/*.ts",
+    "!dist/**",
+    "!**/generated/prisma/**"
   ]
 }
