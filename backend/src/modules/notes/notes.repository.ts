@@ -112,7 +112,7 @@ class NotesRepository {
         const [items, total] = await prisma.$transaction([
             prisma.note.findMany({
                 where,
-                include: { folder: true, references: true },
+                include: { folder: true, references: true, notification: true },
                 orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
                 skip: (page - 1) * limit,
                 take: limit

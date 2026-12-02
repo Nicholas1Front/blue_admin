@@ -28,7 +28,7 @@ class NotesQueriesRepository {
             }),
             prisma.note.findMany({
                 where: { isArchived: false },
-                include: { folder: true, references: true },
+                include: { folder: true, references: true, notification: true },
                 orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
                 take: 8
             }),
@@ -56,7 +56,7 @@ class NotesQueriesRepository {
         const [items, total] = await prisma.$transaction([
             prisma.note.findMany({
                 where,
-                include: { folder: true, references: true },
+                include: { folder: true, references: true, notification: true },
                 orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
                 skip: (filters.page - 1) * filters.limit,
                 take: filters.limit
