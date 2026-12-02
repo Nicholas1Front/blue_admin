@@ -1,4 +1,5 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
     faArrowRight,
     faBuilding,
@@ -7,8 +8,7 @@ import {
     faNoteSticky,
     faScrewdriverWrench,
     faTruck,
-    faUsers,
-    type IconDefinition
+    faUsers
 } from "@fortawesome/free-solid-svg-icons";
 import { useNavigate } from "react-router-dom";
 
